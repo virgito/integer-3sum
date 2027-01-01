@@ -68,18 +68,22 @@
 \thispagestyle{plain}
 \begin{center}
 {\LARGE\bfseries\color{ink} Faster Integer 3SUM via Correlated Encodings\par}
-\vspace{.8em}
+\vspace{.52em}
 {\large Virginia Vassilevska Williams\par}
-\vspace{.36em}
+\vspace{.27em}
 {\small\sffamily\color{teal} January 1, 2027\par}
 \end{center}
-\begin{abstract}
+\vspace{-6pt}
+\begin{abstract}\setlength{\baselineskip}{11.2pt}
 Given three lists of $n$ polynomially bounded integers, we count, for each entry of the third list, the pairs from the first two lists that sum to it. Each pair may contribute the product of two signed, polynomially bounded integer weights. We give a deterministic $O(n^{1.81453948})$-time algorithm on a word RAM with logarithmic word size. The same time bound holds for deciding whether three distinct positions of one list sum to zero.
 
 We project the numbers to a smaller universe, count all projected solutions, and list those introduced by the projection. The difficulty is to list just these false solutions when the number of true solutions can be quadratic. We partition one list into buckets and compute a count for every target and bucket. We encode a bucket differently for different targets. This lets us combine many counts in one tensor product and identify the unwanted contributions that survive a signed cancellation. The running time comes from bounding both the rank of the resulting tensor and the cost of finding those contributions for the same encoding.
 
 The main text proves the earlier bound $O(n^{\rate})$. A Lean~4 formalization establishes the decision result at that exponent. Appendix~A improves both the counting and decision bounds by changing how we find the unwanted terms and how we bound the tensor rank. The improved bounds and the weighted counting results at both exponents have mathematical proofs only.
 \end{abstract}
+\vspace{-3pt}
+\noindent\makebox[\linewidth][c]{\small\itshape The results in this paper were obtained using Chat-GPT 6.3 Astra.}\par
+\vspace{-3pt}
 \input{introduction}
 \input{preliminaries}
 \input{reduction}
