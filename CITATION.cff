@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the paper if you use these results."
+title: "Faster Integer 3SUM via Correlated Encodings"
+authors:
+  - family-names: "Vassilevska Williams"
+    given-names: "Virginia"
+url: "https://github.com/virgito/integer-3sum"
+date-released: "2027-01-01"
+preferred-citation:
+  type: unpublished
+  title: "Faster Integer 3SUM via Correlated Encodings"
+  authors:
+    - family-names: "Vassilevska Williams"
+      given-names: "Virginia"
+  year: 2027
+  url: "https://github.com/virgito/integer-3sum/blob/main/Integer-3SUM.pdf"
