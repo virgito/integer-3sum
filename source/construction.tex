@@ -1,0 +1,80 @@
+\section{Correlated encodings}\label{sec:design}
+We now construct the tables used in Section~\ref{sec:filter}. There are two requirements that at first appear to work against one another. We want the possible words concentrated on a small collection of orbits. We also want every row to admit enough source words to represent all its buckets across a few tables. The distribution of source words \emph{conditional on the row} is the quantity that lets us check both requirements.
+
+\subsection{The physical positions}
+Each block consists of a tag and a sequence of \emph{sites}, each holding nine bits indexed by the points of $\F_3^2$. At each site some bits encode the source. Their positions form the \emph{source mask}. The remaining positions encode the row. The four masks $I_i$, $1\le i\le4$, are represented by the integers $1,11,79,95$, respectively. Bit $3a+b$ specifies whether $(a,b)$ belongs to the mask, numbering from zero. Write $k_i=|I_i|$, so the four sizes are $1,3,5,6$.
+
+There are two parts, called A and B, of proportions $r_{\rm A}=.47978$ and $r_{\rm B}=1-r_{\rm A}$. A normalized parameter $z_Q$ for part $Q\in\{\mathrm A,\mathrm B\}$ contributes $r_Q z_Q$ to the aggregate $z=\sum_Q r_Q z_Q$. We will often suppress $Q$ for a calculation entirely within one part. There are $r_Q m_{Qi}\log N_0$ sites of class $i$ in part $Q$ up to rounding, where $m_{Qi}$ is its \emph{mass}. Set
+\[
+ M_Q=\sum_i m_{Qi},\quad F_Q=\sum_i k_i m_{Qi},\quad B_Q=T_Q+9M_Q,
+ \qquad X_Q=1+\ell_Q,\quad u_Q=1-g_Q .
+\]
+Thus $F_Q$ measures raw source bits. The symbols $T_Q,v_Q$ describe contributions to a \emph{single} tag and a \emph{single} displacement group. Table~\ref{tab:laws} gives the normalized choices. The file \code{certificate/laws.json} specifies all of them as exact fractions, in part order A, B. Its field \code{credit} is $\gamma_Q$.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrr@{\hspace{2.2em}}lrr@{}}\toprule
+ & A & B && A & B\\\midrule
+$m_1$&$.0178983652$&$.0178982071$&$g$&$.6231761160$&$.6231759663$\\
+$m_2$&$.1630360394$&$.1630362896$&$\ell$&$.2471915908$&$.2471903829$\\
+$m_3$&$.0167420332$&$.0167412703$&$H$&$.3638202226$&$.3637720414$\\
+$m_4$&$.0054120745$&$.0054122789$&$T$&$.0425865690$&$.0425863994$\\
+$\gamma$&$.0000090916$&$.0000058041$&$v$&$.3768302137$&$.3768305375$\\\bottomrule
+\end{tabular}
+\caption{Normalized parameters, rounded for readability. We mix the masses and widths before building the common action.}\label{tab:laws}
+\end{table}
+
+The tag space and $\Gamma$ are vector spaces over $\F_3$ of widths $T$ and $v$. Here width measures cardinality as before, so a width $T$ gives dimension $T\log_3 N_0$ up to rounding. The first $T$ units of a displacement add to the tag. The rest act at each site by translation by an independently chosen random linear image in $\F_3^2$. Positions are in a fixed physical order. For each tag, independently in each part, uniformly assign the prescribed multiset of classes to the physical sites. Independently choose a uniform affine bijection of $\F_3^2$ at each site to place its mask. At fixed tag, a specified nonzero displacement preserving that tag therefore induces independent uniform translations. Between distinct tags the relative frames are uniform affine bijections. These are design choices made once at fixed block size.
+
+\subsection{Prescribed frequencies and available information}
+The Hamming weight of a bit string is its number of ones. Within one part let $J_i(w,b)$ be the specified joint distribution of the Hamming weights of the row and source bits at a class-$i$ site, with marginals $R_i(w)$ and $p_i(b)$. It is the matrix \code{joint} for that class. A row pattern $x$ is a subset of the complement of $I_i$, a source pattern $y$ a subset of $I_i$. For each $w$ let $\rho_i(x)$ be a distribution on row patterns of weight $w$. In \code{rows.json}, enumerate the integers in $[0,511]$ disjoint from the mask in increasing order. Add $10^9$ to their listed adjustments and normalize separately at each weight. Use the joint pattern law
+\begin{equation}\label{eq:law}
+           \Pr_i(x,y)=J_i(|x|,|y|)\rho_i(x)/\binom{k_i}{|y|}.
+\end{equation}
+Patterns are measured in the local affine frame. The dependence on the whole pattern is useful even for a fixed row weight. In Figure~\ref{fig:view}, for instance, interchanging the row bits at positions $2$ and $6$ preserves the row weight but changes the number of ones already prescribed on the donor source. Table~\ref{tab:frequency} quantifies the effect on the view count.
+
+Round the full table to integer frequencies summing to the number of sites of this class. First prescribe the induced row pattern frequencies. For a fixed legal row prescribe the source pattern frequencies \emph{within each row pattern}. A canonical pair will satisfy this full requirement. In enumeration we will deliberately check fewer frequencies.
+
+Let $R,S$ be the row and source pattern entropies, and $h_R,h_S$ the corresponding weight entropies, summed with masses. In particular
+\[
+\begin{aligned}
+ h_R&=\sum_i m_i\HH(R_i),&
+ R&=h_R+\sum_{i,w}m_i R_i(w)\HH(\rho_i\mid w),\\
+ h_S&=\sum_i m_i\HH(p_i),&
+ S&=h_S+\sum_{i,b}m_i p_i(b)\log\binom{k_i}b.
+\end{aligned}
+\]
+Here $\HH(\rho_i\mid w)$ denotes the entropy of the distribution at weight $w$. Put $I=\sum_i m_i\KL(J_i\Vert R_i\otimes p_i)$. By~\eqref{eq:law} the mutual information of the patterns equals that of their weights. Given any legal row, source patterns and source weight vectors have respective rates $S-I,h_S-I$ in this part. Indeed the multinomial counts within each fixed row pattern are independent of the order of the sites. All admissible source weight vectors have the same number of refinements by the same permutation argument. An analogous statement holds for row weights. The following strict inequalities are verified separately in each part in Section~\ref{sec:finish}.
+\begin{equation}\label{eq:entropy}
+       R+T>X,\qquad S-I>g,\qquad h_R>H,\qquad h_S-I>H .
+\end{equation}
+
+\subsection{Decoding and the covering tables}
+We keep a private logical tag of width $T'<T$ in the address, close enough to $T$ for the first inequality of~\eqref{eq:entropy} to hold with $T'$ in aggregate. There is room since $1-H>T$. A logical tag will be assigned to one physical tag. For each part $Q$ choose a uniform linear map $U_Q$ of width $r_QH_Q$ over $\Fp$ on its vector of site weights in physical order. Use the same map at every tag. Apply it to row weights for the shared coordinates of $q$, and its negative to source weights for the corresponding coordinates of $y$. A weight is a bit sum in $\Fp$ since $p>9$. For all remaining coordinates except the tag use independent random linear forms per side and tag on the bits of that side, mixing the two parts. Thus the shared coordinates of $x=q-y$ are linear images of the total site weights. They are preserved throughout an orbit.
+
+\begin{lemma}\label{lem:cover}
+There are $O(\log N_0)$ tables covering all points in one block, with the inverse choices and affine forward maps of Section~\ref{sec:filter}. The common coordinates on an orbit differ from the images of the totals by a constant independent of the tag within a table.
+\end{lemma}
+\begin{proof}
+Fix a physical tag. Take either a uniform legal row or a uniform conditional source for any fixed legal row, before choosing maps. Denote the sample size by $W_0$, the private image size excluding the logical tag by $P_0$, and the probability that two independent weight vectors agree in part $Q$ by $d_Q$. The collision probability is the probability that two independent samples give the same image. Its expectation over the maps is at most
+\[
+ \frac1{W_0}+
+    \frac{\prod_Q(1+N_0^{r_QH_Q}d_Q)}{P_0N_0^H}
+\]
+up to dimension rounding, taking the rounded image sizes consistently. Identical strings contribute the first term. Distinct strings pay the private test, and distinct weights in each part pay its common test. Independence between the two parts gives the product. By~\eqref{eq:entropy}, $d_Q=o(N_0^{-r_QH_Q})$ and $W_0/(P_0N_0^H)$ tends to infinity. The total variation distance between two probability laws is half the sum of the absolute differences of their probabilities. For a law on $M'$ possible images with collision probability $c'$, its distance to uniform is at most $\tfrac12\sqrt{M'c'-1}$ by Cauchy--Schwarz. Thus the expected distance tends to zero.
+
+For fixed maps let $e(a)$ be the missed fraction of logical source values at raw row $a$. For each attained logical row select a preimage minimizing $e(a)$, then a compatible source preimage for each attained source. Against the actual row image distribution the missed fraction is at most the physical-row average of $e(a)$. Replacing the image distribution by the uniform one costs at most its total variation distance, counting a missing row as a complete miss. The mean missed fraction of pairs therefore tends to zero. This argument accommodates the dependence created by the common maps.
+
+By averaging over tags and Markov's inequality, almost all tags can be required to miss less than half the pairs. Assign the logical tags injectively to good physical tags. Translate all nontag logical coordinates, using the same translation across tags. At a fixed logical pair a uniform translation misses with probability below $1/2$. A union bound over the polynomially many pairs in $N_0$ supplies a common list of $O(\log N_0)$ translations covering them all. Undo each translation in the forward maps. The shift of the shared coordinates is constant across its table.
+\end{proof}
+
+\subsection{Counting orbits}
+Let $\mathcal O$ be the partition of the $512$ nine-bit words into orbits under the $432$ affine bijections of $\F_3^2$. For one part let $\pi$ be the distribution of the orbit of $x\cup y$ in~\eqref{eq:law} after choosing class $i$ with probability $m_i/M$, and put $\pi_0(O)=|O|/512$. Every represented pair has the prescribed orbit histogram in each part. The action preserves it. For fair independent bits the probability of these histograms gives, by the type bound, at most $N_0^{B-\gamma+o(1)}$ retained words, where
+\begin{equation}\label{eq:orbit}
+               \gamma_Q<M_Q\KL(\pi_Q\Vert\pi_0)
+\end{equation}
+in each part. Orbit classes refine weight classes. For example, three collinear points and three noncollinear points have the same weight but belong to different classes.
+
+We cannot simply divide the number of words by $|\Gamma|$. A tag change fixes no word, and at a fixed tag a nonzero translation of the plane has three cycles of length three. Its fixed fraction is $2^{-6}$. Including the zero translation at a site gives mean fixed fraction $(1+8\cdot2^{-6})/9=1/8$. Thus even on unrestricted words the expected number fixed, summed over nonidentity displacements, has rate at most $B+v-T-3M<B-\gamma$. Choose maps meeting this bound up to vanishing losses. The number of orbits equals the average number of fixed words over group elements, since each orbit contributes exactly $|\Gamma|$ pairs of a word and an element fixing it. This gives the required orbit width $B-\gamma-v$.
+
+All later nonnegative expectations will be fixed simultaneously with this one and the cover, before choosing the flag. Bounds that use every raw row, or every legal row before selection, continue to hold after the inverse choices.

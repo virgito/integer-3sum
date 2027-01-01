@@ -1,0 +1,29 @@
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[x=.65cm,y=.65cm,font=\small]
+\foreach \x/\titletext in {0/Receiver source $I$,5.9/Donor source $J'$,11.8/Visible bits,17.7/Completed word}{
+ \node[font=\small\sffamily,text=ink] at (\x+1.5,3.68) {\titletext};
+ \foreach \i/\v/\src/\don in {0/1/1/0,1/1/1/1,2/0/0/1,3/1/1/0,4/1/0/1,5/0/0/0,6/1/0/0,7/1/0/0,8/0/0/0}{
+  \pgfmathsetmacro{\a}{\x+mod(\i,3)}
+  \pgfmathtruncatemacro{\b}{2-floor(\i/3)}
+  \pgfmathtruncatemacro{\step}{round(\x/5.9)}
+  \def\bg{mist}\def\content{\i}
+  \ifnum\step=0 \ifnum\src=1 \def\bg{cool!23}\fi\fi
+  \ifnum\step=1 \ifnum\don=1 \def\bg{teal!29}\fi\fi
+  \ifnum\step>1
+    \def\content{\v}\def\bg{cool!10}
+    \ifnum\src=1
+      \ifnum\don=1 \def\bg{teal!29}
+      \else \def\bg{gold!21}\ifnum\step=2 \def\content{?}\fi\fi
+    \fi
+  \fi
+  \filldraw[fill=\bg,draw=white,thick] (\a,\b) rectangle +(1,1);
+  \node[text=ink] at (\a+.5,\b+.5) {$\content$};
+ }
+ \draw[faint] (\x,0) rectangle +(3,3);
+}
+\draw[-{Latex[length=2mm]},ink,thick] (15.25,1.5)--(17.22,1.5);
+\end{tikzpicture}
+\caption{Following one word. The first two grids number the positions in receiver coordinates. The second source is pulled back under the permutation. The right list sees the row outside $I$ and the source $J'$. The left list supplies the two bits in $I\setminus J'$ (orange). The last two grids show bit values.}
+\label{fig:view}
+\end{figure}

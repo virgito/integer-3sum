@@ -1,0 +1,21 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=.56cm,y=.56cm,font=\small]
+\foreach \z/\lab in {0/{Fix first},6/{Fix second},12/{All},18/{Combined}}{
+ \begin{scope}[shift={(\z,0)}]
+ \node[font=\sffamily\small,text=ink] at (2,4.62) {\lab};
+ \foreach \i in {0,1,2,3} \foreach \j in {0,1,2,3}{
+  \pgfmathtruncatemacro{\val}{(\z==0)*(\j==2)+(\z==6)*(\i==1)+(\z==12)+(\z==18)*((\j==2)+(\i==1)-1)}
+  \ifnum\val=1 \fill[teal!17] (\i,\j) rectangle +(1,1);\fi
+  \ifnum\val=-1 \fill[gold!12] (\i,\j) rectangle +(1,1);\fi
+  \ifnum\val=0 \node[text=faint] at (\i+.5,\j+.5) {$0$};\else
+  \node[font=\footnotesize] at (\i+.5,\j+.5) {$\val$};\fi
+ }
+ \foreach \r in {0,...,4}{\draw[faint,thin] (\r,0)--(\r,4) (0,\r)--(4,\r);}
+ \draw[ink,thick] (1,2) rectangle (2,3);
+ \end{scope}}
+\foreach \z/\op in {5/+,11/-,17/=} \node at (\z,2) {\large $\op$};
+\end{tikzpicture}
+\caption{Coefficients of a two-block signed sum at the framed position. The positive contribution there is retained. The negative contributions require correction only when both indices differ. In the general construction each test fixes some number of linear coordinates.}
+\label{fig:filter}
+\end{figure}

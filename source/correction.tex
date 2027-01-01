@@ -1,0 +1,113 @@
+\section{Finding the unwanted contributions}\label{sec:join}
+This section gives the algorithm that turns a signed answer into the exact offset array. In computing this array we can afford to take \emph{every} second offset, including those of weight zero. Thus no uniformity of the source preimages or distribution of input support will be needed.
+
+\subsection{What each list knows}
+Fix a table, a live displacement tuple and the receiver tags. They determine the donor tags and the permutation carrying the receiver's bits into the donor's positions. Call any group of nine bit positions used as a unit in the permutation a \emph{site}. A \emph{view} specifies all receiver row bits and all donor source bits in receiver coordinates, agreeing on their intersection. The bits it does not specify are called \emph{hidden}. A \emph{completion} supplies those bits. Figure~\ref{fig:view} illustrates the split for the encoding used below.
+
+\input{figures/view}
+The right list will contain a view and a choice of second offset $b$. It knows the receiver row $(q,t,\xi)$ and the donor source $y'$. The left list contains the hidden bits and a choice of first address $(x',d)$. Each record also contains the table, displacement and tags. Since the decoding maps on fixed tags are affine, write
+\[
+ R'=R'_0+R'_1,\qquad P'-P=Q_0+Q_1 ,
+\]
+where $R'=(q',t',\xi')$ is the donor row. Subscript zero denotes contributions of the visible bits and all constants, known on the right. Subscript one denotes the linear contributions of hidden bits, known on the left. Use the forward decoders on arbitrary raw completions, even those subsequently rejected. For example, $x'+y'=q'=R'_{0,q}+R'_{1,q}$. Putting all quantities known on the left on one side gives the first equality below. Applying the same operation to the offset and the two tests in~\eqref{eq:read} gives the other three. Match the two columns component by component.
+\begin{equation}\label{eq:join}
+\begin{array}{@{}ll@{}}
+ \text{Left}&\text{Right}\\ \midrule
+ x'-R'_{1,q} & R'_{0,q}-y'\\
+ d-R'_{1,t} & R'_{0,t}+b\\
+ \red(x',d)-R'_{1,\xi}&R'_{0,\xi}+\blue(y',b)\\
+ f_2(x',d)+S(Q_1)&Z_2(q,t)-h_2(y',b)-S(Q_0).
+\end{array}
+\end{equation}
+In addition require $\xi=\want(q,t)$ on the right. The first two equalities force the donor inputs once the completed word and $b$ are known. The third forces the donor prefix and the fourth tests the suffix in the signed computation.
+
+\input{example}
+
+\para{Additional tests}
+We may reject impossible completions by matching further information. In particular, one list may guess a sequence of partial weights that the other list supplies. A guess is a replication of the guessing list. These tests must pass for every pair of canonical words that could contribute, and every extra guess must be forced on a match. They may allow noncanonical completions. Deferring the exact tests is safe only if the number of matches \emph{before} these tests is small. We isolate the required estimates.
+
+\begin{lemma}[Enumeration bounds]\label{lem:lists}
+For the parameters of Table~\ref{tab:widths}, all product tables together admit the following bounds, before imposing any color tests. The counts are summed over live displacements and tags.
+\begin{enumerate}
+\item The left list, including addresses and replications, has rate at most $2-D$.
+\item Views, including right replications and before appending $b$, have rate at most $2-u+\ell-D$.
+\item Completions passing the additional tests, before appending $b$, have rate at most $2+\ell-D$.
+\item Completions with $(q,t)=(q',t')$, even with relaxed tests, have rate at most $B-D$.
+\end{enumerate}
+The lists can be generated in time proportional to the charged sizes up to arbitrarily small rate losses, with right replication postponed until the receiver prefix has been tested. The completion counts can be expressed as sums of products of fixed local tables for each choice of block types, with arbitrarily small overhead in the rate.
+\end{lemma}
+We prove the lemma in Sections~\ref{sec:design}--\ref{sec:estimates}. There are two different operations here. We can \emph{count} matches before we can afford to \emph{list} them. For the count, the local tests need only be checked on completed words. The guesses are a way of implementing those same tests on two separate lists, and are uniquely determined by a successful match. We exploit this distinction twice below.
+
+\subsection{Choosing the prefix without listing all matches}
+Suppose $j$ prefix coordinates have been chosen. Include all choices of $b$ in each count below. Let $V_j$ count views with replication satisfying the receiver test so far. Let $P_j$ count tested completions at distinct addresses satisfying both prefix tests, and let $E_j$ count equal-address completions satisfying just the receiver test. By Lemma~\ref{lem:lists},
+\[
+ V_0\lesssim N^{2+\ell-D},\quad
+ P_0\lesssim N^{2+\ell+u-D},\quad
+ E_0\lesssim N^{B+u-D}.
+\]
+To see what the two tests in $P_j$ buy us, write $F_*=F+\alpha$ for the affine prefix map. The two required values are
+\[
+ F_*(q,t)=\xi-Z_1(q,t),\qquad
+ F_*(q',t')=\xi'-f_1(x',d)-h_1(y',b)
+\]
+on each tested coordinate. The second identity uses $(q',t')=(x',d)+(y',-b)$. The difference of the two addresses is nonzero. For a fresh row from~\eqref{eq:menu} with a uniform additive constant the joint success probability is at most $(1+\epsilon_N)/p^2$. For $V_j,E_j$ the probability is $1/p$. Greedily minimize
+\[
+            p^jV_j/V_0+p^{2j}P_j/P_0+p^jE_j/E_0
+\]
+at each step, omitting initially empty classes. Its value after $m$ steps is at most $3(1+\epsilon_N)^m=O(1)$ by the averaging bound. For $m=\ell\log_p N$ the right list therefore costs at most rate $2-D$, and
+\begin{equation}\label{eq:before}
+      P_m+E_m\lesssim N^{2+u-\ell-D}+N^{B+u-\ell-D}
+                         \lesssim N^{2+u-\ell-D}.
+\end{equation}
+
+\para{Accounting for each test}
+Table~\ref{tab:potential} records the charges. The prefix of the receiver is used once for every right record. We get a second factor $N^{-\ell}$ only for completions at different addresses, where we constrain the same affine form at two distinct arguments. Equal addresses can still be different points. We retain those pairs for the suffix step.
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lccc@{}}\toprule
+ Objects& Before prefix & After prefix & After suffix\\\midrule
+ Unreplicated views, no offsets&$2-u+\ell-D$& &\\
+ Replicated right records $V$&$2+\ell-D$&$2-D$&\\
+ Different addresses $P$&$2+\ell+u-D$&$2+u-\ell-D$&\\
+ Equal addresses $E$&$B+u-D$&$B+u-\ell-D$&\\
+ Unequal points, combined& &$2+u-\ell-D$&$2-D$\\\bottomrule
+\end{tabular}
+\caption{Upper rates. All but the first row include the second offset. The prefix potential controls three counts separately. The suffix potential controls the last row, after excluding equal points. Blank cells require no separate bound.}
+\label{tab:potential}
+\end{table}
+
+\para{Counting without expanding the right list}
+For $V_j$, scan each unreplicated view and weight it by its replication count and number of offsets. Section~\ref{sec:profiles} will express that replication count as a product of multinomial coefficients. We generate the replicated records only after fixing the entire prefix.
+
+For $P_j$ and $E_j$ fix the data that select the tests. Each block specifies its table, whether its displacement is zero, its last containing level, and the sizes and empirical distributions of certain groups of sites. These last data constitute the local \emph{profile}, defined in Section~\ref{sec:profiles}. The sequence of these data over all blocks determines liveness, which tests we apply and which list guesses each quantity. We can afford to loop over the sequences since each block has only $(J+1)(\log N_0)^{O(1)}$ choices up to a fixed factor. We sum over actual displacements and tags inside the local tables.
+
+Fix a live sequence. Use three indices
+\[
+            a=(x',d,c_1),\qquad b_*=(y',b,c_2),\qquad r=(q,t,\xi).
+\]
+For block $i$, let $C_i(a_i,b_{*,i},r_i)$ count the local raw words, tags and displacements with the specified data that pass the selected completion tests. Require the receiver row to decode to $r_i$ and the donor point to decode to block $i$ of
+\[
+                       (x'+y',d-b,c_1-c_2,y').
+\]
+All hidden bits are summed inside this finite table. Defer ownership, final canonicity and the preferred-displacement test. For $C_i^{=}$ impose also equality of the two addresses in this block.
+
+Define $U_j(a)$ to be the indicator that the first $j$ coordinates of $c_1$ agree with red. Define $V'_j(b_*)$ analogously for blue, additionally requiring the untested coordinates of $c_2$ to be zero. Let $W_j(r)$ impose the receiver prefix on its first $j$ coordinates. Form the scalar
+\begin{equation}\label{eq:potential-contraction}
+ \mathcal T_j(C)=\sum_{a,b_*,r} U_j(a)V'_j(b_*)W_j(r)
+                  \prod_i C_i(a_i,b_{*,i},r_i).
+\end{equation}
+For a completion and an offset the addresses are forced. At a tested coordinate the two input colors force both prefix entries. At an untested coordinate the only representation of a prescribed difference $\xi'$ with $c_2=0$ is $(\xi',0)$. Thus the product counts each passing completion and offset once. For $\mathcal U_j(C)$ use the same contraction with just the receiver test and $c_2=0$ everywhere. Summing over the fixed sequences yields
+\[
+ P_j=\sum_{\rm sequences}\big(\mathcal T_j(C)-\mathcal T_j(C^{=})\big),
+ \qquad E_j=\sum_{\rm sequences}\mathcal U_j(C^{=}).
+\]
+Here we subtract equality in \emph{all} blocks. Requiring inequality in each block would lose pairs differing in only one block.
+
+Each index has width $X$. The cube bound of Section~\ref{sec:pre} and fixed powers in Section~\ref{sec:finish} give rate $2X/\sqrt3<1.441$. Only the coefficient table in~\eqref{eq:potential-contraction} has to factor. The three vectors may depend on every block of their respective indices.
+
+\subsection{Choosing the suffix and debiting the reports}
+Now generate both lists. By the forced guesses in Lemma~\ref{lem:lists} and the first three equalities of~\eqref{eq:join}, the count in~\eqref{eq:before} majorizes the matches. Exclude identical points $P'=P$ before reporting. To count the remaining matches for a trial suffix row, sort the lists by the keys so far. Sum the products of opposite frequencies. Subtract the count obtained with the additional equality $Q_1=-Q_0$ by one further sort. For the remaining pairs the argument of the next linear form is nonzero. Greedy minimization of this combined count using~\eqref{eq:menu} saves a factor $N^{u-\ell}$ up to a constant, so the reports have rate at most $2-D$.
+
+Enumerate unequal points by the first coordinate where $Q_1$ and $-Q_0$ differ, matching earlier coordinates and fixing two distinct symbols there. Check both canonical words, ownership of the receiver and whether the actual displacement equals the preferred one. For each surviving match subtract the product of the donor weights times~\eqref{eq:flag} from the receiver answer. Compute the coefficient by multiplying the $s$ polynomials with coefficients $\Delta_j(\delta_i)$ and summing through the degree cutoff. This takes polylogarithmic time with logarithmic-bit integers.
+
+Every unwanted contribution with a nonzero coefficient has a live preferred displacement, one view and one hidden assignment there, one offset for the given input pair, and a unique successful set of guesses. It is subtracted exactly once. Conversely every term subtracted was present. At an identical point the word is unique in this table, so the preferred displacement is zero and its coefficient is one. This proves the correctness of the correction.

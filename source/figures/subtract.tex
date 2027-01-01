@@ -1,0 +1,23 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=1.05cm,y=.68cm,font=\small]
+\node[anchor=west,font=\sffamily\small\bfseries,text=ink] at (-.75,3.93) {Projection modulo $7$};
+\foreach \x/\v in {0/1,1/4,2/8} \node at (\x,3.25) {$\v$};
+\node at (-.74,3.25) {\small $+$};
+\foreach \y/\v in {2/2,1/5,0/9} \node at (-.74,\y+.48) {$\v$};
+\foreach \x/\y in {0/2,2/0} \fill[gold!15] (\x-.47,\y+.05) rectangle (\x+.47,\y+.94);
+\foreach \x/\y in {0/0,2/2} \fill[teal!16] (\x-.47,\y+.05) rectangle (\x+.47,\y+.94);
+\foreach \x/\y/\v in {0/2/3,1/2/6,2/2/10,0/1/6,1/1/9,2/1/13,0/0/10,1/0/13,2/0/17}
+  \node at (\x,\y+.49) {$\v$};
+\draw[faint] (-.47,3.02)--(2.47,3.02) (-.51,3.58)--(-.51,.04);
+\node[anchor=west] at (3.15,2.75) {Target $10\equiv 3\pmod 7$};
+\draw[gold,thick] (-.31,2.1)--(.31,2.1) (1.69,.1)--(2.31,.1);
+\fill[gold!15] (3.2,1.7) rectangle +(0.28,.39);
+\node[anchor=west] at (3.57,1.9) {$3,17$ fail the original equation};
+\fill[teal!16] (3.2,.91) rectangle +(0.28,.39);
+\node[anchor=west] at (3.57,1.12) {Both copies of $10$ survive};
+\node[anchor=west,text=ink] at (3.15,.24) {Final count $\;4-2=2$};
+\end{tikzpicture}
+\caption{Subtracting false matches. The matrix contains the actual sums. Only the four shaded pairs match the target modulo $7$. We list the two false pairs, even when there are many true ones. The algorithm uses linear maps on digit vectors in place of the toy modulus.}
+\label{fig:projection}
+\end{figure}

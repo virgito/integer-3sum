@@ -1,0 +1,102 @@
+% Run sh build.sh from this directory.
+\documentclass[11pt,letterpaper]{article}
+\newcommand{\DoNotLoadEpstopdf}{}
+\usepackage[margin=1.04in,headheight=15pt,headsep=17pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools,booktabs,microtype,enumitem}
+\usepackage{xcolor,tikz,caption,fancyhdr,titlesec}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{ink}{HTML}{173147}
+\definecolor{teal}{HTML}{006D67}
+\definecolor{gold}{HTML}{A84915}
+\definecolor{mist}{HTML}{EDF5F5}
+\definecolor{cool}{HTML}{235E91}
+\definecolor{faint}{HTML}{B6C8CD}
+\usepackage[unicode,colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=cool,
+ pdfauthor={Virginia Vassilevska Williams},pdftitle={Faster Integer 3SUM via Correlated Encodings}]{hyperref}
+\usepackage{bookmark}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{ink}Faster Integer 3SUM via Correlated Encodings}
+\fancyhead[R]{\footnotesize\sffamily\color{teal}Integer 3SUM}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{.75em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{teal}}{\thesubsection}{.7em}{}
+\titlespacing*{\section}{0pt}{2.4ex plus .9ex minus .2ex}{1.2ex}
+\titlespacing*{\subsection}{0pt}{1.95ex plus .65ex minus .3ex}{.85ex}
+\newcommand{\para}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\renewcommand{\labelitemi}{$\bullet$}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.7em}
+\captionsetup{font=small,labelfont={bf,color=ink},labelsep=period,margin=7pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0pt plus .4pt}
+\setlength{\abovedisplayskip}{7pt plus 3pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 3pt minus 2pt}
+\renewcommand{\topfraction}{.88}\renewcommand{\bottomfraction}{.83}
+\renewcommand{\textfraction}{.1}
+\raggedbottom
+\widowpenalty=9000\clubpenalty=9000
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lemma}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\theoremstyle{definition}
+\newtheorem{defn}[thm]{Definition}
+\newcommand{\F}{\mathbb F}
+\newcommand{\Fp}{\mathbb F_p}
+\newcommand{\E}{\mathbb E}
+\newcommand{\HH}{\mathsf H}
+\newcommand{\KL}{\mathsf D}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\ind}[1]{[\,#1\,]}
+\newcommand{\PP}{\mathcal P}
+\newcommand{\MM}{\mathcal M}
+\newcommand{\rk}{\mathrm R}
+\newcommand{\arank}{\widetilde{\mathrm R}}
+\newcommand{\spc}{\mathcal V}
+\newcommand{\rate}{1.814566046703}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+\newcommand{\red}{\mathsf{red}}
+\newcommand{\blue}{\mathsf{blue}}
+\newcommand{\want}{\mathsf{want}}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\Pos}[1]{\left[#1\right]_+}
+\newcommand{\cost}{\mathcal C}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries\color{ink} Faster Integer 3SUM via Correlated Encodings\par}
+\vspace{.8em}
+{\large Virginia Vassilevska Williams\par}
+\vspace{.36em}
+{\small\sffamily\color{teal} January 1, 2027\par}
+\end{center}
+\begin{abstract}
+Given three lists of $n$ polynomially bounded integers, we count, for each entry of the third list, the pairs from the first two lists that sum to it. Each pair may contribute the product of two signed, polynomially bounded integer weights. We give a deterministic $O(n^{1.81453948})$-time algorithm on a word RAM with logarithmic word size. The same time bound holds for deciding whether three distinct positions of one list sum to zero.
+
+We project the numbers to a smaller universe, count all projected solutions, and list those introduced by the projection. The difficulty is to list just these false solutions when the number of true solutions can be quadratic. We partition one list into buckets and compute a count for every target and bucket. We encode a bucket differently for different targets. This lets us combine many counts in one tensor product and identify the unwanted contributions that survive a signed cancellation. The running time comes from bounding both the rank of the resulting tensor and the cost of finding those contributions for the same encoding.
+
+The main text proves the earlier bound $O(n^{\rate})$. A Lean~4 formalization establishes the decision result at that exponent. Appendix~A improves both the counting and decision bounds by changing how we find the unwanted terms and how we bound the tensor rank. The improved bounds and the weighted counting results at both exponents have mathematical proofs only.
+\end{abstract}
+\input{introduction}
+\input{preliminaries}
+\input{reduction}
+\input{compression}
+\input{correction}
+\input{construction}
+\input{profiles}
+\input{estimates}
+\input{spectral}
+\input{comparison}
+\input{evaluation}
+\clearpage
+\input{appendix}
+\clearpage
+\fancyhead[L]{\footnotesize\sffamily\color{ink}Faster Integer 3SUM via Correlated Encodings}
+\fancyhead[R]{\footnotesize\sffamily\color{teal}References}
+\phantomsection\pdfbookmark[0]{References}{refs}
+\noindent\textbf{Acknowledgments.} OpenAI Codex assisted with the Lean formalization, manuscript preparation, and proof and numerical checks. The formalization builds on the Lean development of Sam Williams~\cite{SW} and its predecessors, credited in the accompanying Lean repository.
+\input{references}
+\end{document}

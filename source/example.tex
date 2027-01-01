@@ -1,0 +1,22 @@
+\para{One term of the signed sum}\label{par:example}
+Consider Figure~\ref{fig:view}. Let $I=\{0,1,3\}$ and $J'=\{1,2,4\}$. The receiver has ones at positions $0,1,3,4,6,7$. The view contains the bits at positions $1,2,4,5,6,7,8$, leaving $0,3$ hidden. For this example work modulo $11$. Decode $q$ as the number of ones outside the source and $y$ as minus the number inside it. Keep $t=1$ and $\xi=5$ fixed. This small decoder illustrates the equations locally. Section~\ref{sec:design} constructs the actual tables.
+
+There are six ones. Changing the source changes both $q$ and $y$, while $q-y$ stays equal to six. The receiver and donor are
+\[
+ P=(3,1,5,8),\qquad P'=(4,1,5,9).
+\]
+Two of the four ones counted by $q'$ are visible. The remaining two add $2$ to $q'$ and subtract $2$ from $y$. Thus $R'_0=(2,1,5)$, $R'_1=(2,0,0)$ and
+\[
+                 Q_0=(-1,0,0,-1),\qquad Q_1=(2,0,0,2).
+\]
+Take $(x',d)=(6,5)$ and $(y',b)=(9,4)$. Let $F(x,d)=x+d$, $\alpha=1$ and $S$ sum the four point coordinates. With input colors $(7,5),(3,4)$ and receiver target color $(0,0)$, the red, blue and wanted prefixes are $7+6+5=7$, $-3-(9-4)-1=2$ and $0+3+1+1=5$, respectively. The entries of~\eqref{eq:join} become
+\[
+\begin{array}{@{}lccr@{}}\toprule
+ &\text{Left key}&\text{Right key}&\text{Common residue}\\\midrule
+ \text{First bucket}&6-2&2-9&4\\
+ \text{Offset}&5-0&1+4&5\\
+ \text{Prefix}&7-0&5+2&7\\
+ \text{Suffix}&5+4&0-4-(-2)&9\\\bottomrule
+\end{array}
+\]
+In particular $5+4+S(P')=0+S(P)=6$. This pair contributes to the receiver's shifted bin although $P'\ne P$. Suppose the words pass the final tests and the preferred displacement has coefficient $-1$. For weights $2,-3$, the signed sum then contains $(-1)\cdot 2\cdot(-3)=6$ from this donor. We subtract $6$ once. The sign of the coefficient is essential.

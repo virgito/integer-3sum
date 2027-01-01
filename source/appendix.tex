@@ -1,0 +1,2446 @@
+% Appendix A. Local parameters and independent cross-references.
+\appendix
+\renewcommand{\thesection}{A.\arabic{section}}
+\renewcommand{\theHsection}{app.\arabic{section}}
+\setcounter{equation}{0}\renewcommand{\theequation}{A.\arabic{equation}}
+\renewcommand{\theHequation}{app.\arabic{equation}}
+\setcounter{figure}{0}\renewcommand{\thefigure}{A.\arabic{figure}}
+\setcounter{table}{0}\renewcommand{\thetable}{A.\arabic{table}}
+\renewcommand{\theHfigure}{app.\arabic{figure}}
+\renewcommand{\theHtable}{app.\arabic{table}}
+\fancyhead[L]{\footnotesize\sffamily\color{ink}Appendix A\quad /\quad Correlated encodings and payment trajectories}
+\fancyhead[R]{\footnotesize\sffamily\color{teal}Integer 3SUM}
+\renewcommand{\rate}{1.81453948}
+\newcommand{\D}{\mathcal D}
+\newcommand{\ql}{\mathcal Q}
+\newcommand{\comp}{\mathcal H}
+\newcommand{\M}{\mathcal M}
+\newcommand{\pos}[1]{[#1]_+}
+\newcommand{\doc}[1]{{\small\texttt{\nolinkurl{#1}}}}
+\newcommand{\term}[1]{\par\smallskip\noindent\textbf{\color{teal}#1.}\enspace}
+
+\newcommand{\reportpart}[1]{\par\clearpage\noindent{\small\bfseries\sffamily\color{teal}#1}\par\nobreak}
+\setlength{\emergencystretch}{3em}
+\pdfbookmark[0]{Appendix A. The improved exponent}{appendix-a}
+\noindent{\small\bfseries\sffamily\color{teal}APPENDIX A}\par\medskip
+\noindent{\LARGE\bfseries\color{ink}The improved exponent for integer 3SUM}\par
+\medskip
+\noindent{\large\color{teal}Correlated encodings and payment trajectories}\par\bigskip
+\noindent We give the full argument for the improved bound, including the reduction and the cost of exact arithmetic. Throughout the appendix we use a new set of parameters. In particular, $D=.185460520001$ controls how much information the signed sum retains. Increasing $D$ raises the cost of tensor evaluation and lowers the cost of recovering the unwanted terms. The same $D$ and the same distribution of bits must satisfy both estimates.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+Contribution & Upper bound on the exponent\\
+\midrule
+Tensor evaluation with the color suffix, in $N$ & $1.814539468931454396$\\
+Correction, in $N$ & $1.814539479999000000$\\
+Total including implementation losses, in $n$ & $1.814539479999240727$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\noindent Here $n$ is the input length and $N$ is the size parameter of the intermediate array problem. The first two entries are rates in the sense of Section~\ref{ap:sec:pre}. Section~\ref{ap:sec:finish} converts them into the stated time bound in $n$.
+
+\medskip
+\noindent{\small\bfseries\sffamily\color{teal}PART I\qquad THE ALGORITHM AND THE CORRECTION LISTS}\par\nobreak
+% ===== parts/introduction.tex =====
+\noindent{\small\bfseries\sffamily\color{teal}PART I\qquad THE ALGORITHM AND ITS CORRECTIONS}\par\nobreak
+\section{The problem and the proof strategy}\label{ap:sec:intro}
+A quadratic number of pairs may add up to the requested targets. For example, among two copies of $1,\ldots,n$ there are $n(n-1)/2$ ordered pairs whose sum is in a third copy. We seek just one weighted total per target. Our strategy is to count in a smaller universe, recover exactly which pairs the projection added, and subtract their weights. A second correction, internal to the counting algorithm, has to be made before this recovery will work.
+\subsection{Our result}
+In All-Numbers 3SUM one asks for a separate answer at each target~\cite{VW,FKP}. We give the following weighted counting algorithm. We count positions, so repeated values in a list are allowed. The notation $[P]$ is one if the proposition $P$ holds and zero otherwise.
+\begin{thm}\label{ap:th:main}
+Let $A,B,C$ be lists of at most $n$ integers each, and let $\alpha_i,\beta_j$ be integer weights on the positions of $A,B$, respectively. Suppose the magnitudes of all entries and weights are at most $n^K$ for a fixed constant $K$. There is a deterministic algorithm that computes, for every position $k$ of $C$,
+\[
+                  \sum_{i,j}\alpha_i\beta_j [A_i+B_j=C_k]
+\]
+in time $O(n^{\rate})$ on a word RAM with $\Theta(\log n)$-bit words.
+\end{thm}
+We can of course exchange the roles of the lists by changing signs. The exponent includes the small slack needed to implement the algorithm. The constants depend on $K$ and are very large.
+\begin{cor}\label{ap:cor:decision}
+On the same machine, given $n$ polynomially bounded integers, one can decide in deterministic time $O(n^{\rate})$ whether three distinct positions sum to zero.
+\end{cor}
+\begin{proof}
+Number the positions in binary. Choose a bit on which the three positions are not all the same and a second bit distinguishing the two positions agreeing at the first bit. Try all choices of these two bits and of three distinct two-bit strings. Use the three resulting disjoint lists with unit weights, negating the last list. Accept if any answer is positive. The polylogarithmic overhead fits the strict slack proved in Section~\ref{ap:sec:finish}.
+\end{proof}
+
+\subsection{Overview of the algorithm}\label{ap:sec:overview}
+Consider first integers in $\{0,\ldots,n-1\}$. Make a polynomial for the first list whose coefficient of $X^a$ is the total weight at $a$, and a similar polynomial for the second list. The desired counts are coefficients of their product. One fast Fourier transform computation~\cite{FFT} gives all of them in nearly linear time. For integers in a much larger range we can do something similar after projecting the numbers to a smaller universe by an additive map. A solution remains a solution. Unfortunately a pair with a different sum may now also contribute.
+
+\para{Choosing which pairs to list}
+Let $0<u<1/2$. Under a random linear projection to a universe of size about $n^{1+u}$, each fixed nonzero difference maps to zero with probability about $n^{-1-u}$. There are at most $n^2$ pairs, so we expect about $n^{1-u}$ false matches or fewer at each target. The number of \emph{true} pairs may be much larger. We can insist that the pair differs from the target at a specified digit before the projection. Trying all digits then finds every spurious pair. We merge duplicates and subtract their weights from the projected counts. Figure~\ref{ap:fig:projection} gives an example. This use of counting and sparse listing follows Liu~\cite{LiuMP,Liu}. For earlier reductions to convolution see~\cite{Pat,CH}. Section~\ref{ap:sec:reduction} implements the projection deterministically.
+
+\para{The cost of listing}
+Put $g=1-u$. Write the projected number as an address and a color, in sets of sizes about $n$ and $n^u$. Arrange that each input list has distinct addresses. At any target, split the second list into about $n^g$ buckets according to part of the address. If a bucket contains just one match, its count and a sum of identifiers recover that match. A small family of linear maps guarantees that some bucket contains exactly one remaining pair whenever the set of remaining pairs at that target is nonempty and sufficiently small. The counts are updated after each deletion. Related isolation and recovery techniques occur in sparse convolution~\cite{BFN}.
+
+The difficulty is now quite concrete. For each of $n$ targets and $n^g$ buckets, there are $n^u$ choices of the remaining address coordinates. Once we make the choice, the other summand is determined. Computing every bucket separately would still take $n^2$ work. We next describe how to obtain all the counts in less time.
+
+% ===== figures/subtract.tex =====
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[x=1.05cm,y=.68cm,font=\small]
+\node[anchor=west,font=\sffamily\small\bfseries,text=ink] at (-.75,3.93) {Projection modulo $7$};
+\foreach \x/\v in {0/1,1/4,2/8} \node at (\x,3.25) {$\v$};
+\node at (-.74,3.25) {\small $+$};
+\foreach \y/\v in {2/2,1/5,0/9} \node at (-.74,\y+.48) {$\v$};
+\foreach \x/\y in {0/2,2/0} \fill[gold!15] (\x-.47,\y+.05) rectangle (\x+.47,\y+.94);
+\foreach \x/\y in {0/0,2/2} \fill[teal!16] (\x-.47,\y+.05) rectangle (\x+.47,\y+.94);
+\foreach \x/\y/\v in {0/2/3,1/2/6,2/2/10,0/1/6,1/1/9,2/1/13,0/0/10,1/0/13,2/0/17}
+  \node at (\x,\y+.49) {$\v$};
+\draw[faint] (-.47,3.02)--(2.47,3.02) (-.51,3.58)--(-.51,.04);
+\node[anchor=west] at (3.15,2.75) {Target $10\equiv 3\pmod 7$};
+\draw[gold,thick] (-.31,2.1)--(.31,2.1) (1.69,.1)--(2.31,.1);
+\fill[gold!15] (3.2,1.7) rectangle +(0.28,.39);
+\node[anchor=west] at (3.57,1.9) {$3,17$ fail the original equation};
+\fill[teal!16] (3.2,.91) rectangle +(0.28,.39);
+\node[anchor=west] at (3.57,1.12) {Both copies of $10$ survive};
+\node[anchor=west,text=ink] at (3.15,.24) {Final count $\;4-2=2$};
+\end{tikzpicture}
+\caption{Subtracting false matches. The matrix contains the actual sums. Only the four shaded pairs match the target modulo $7$. We list the two false pairs, even when there are many true ones. The algorithm uses linear maps on digit vectors in place of the toy modulus.}
+\label{ap:fig:projection}
+\end{figure}
+% ===== End figures/subtract.tex =====
+
+
+\para{Computing several answers together}
+Temporarily include a prefix of the sum of the colors among the output coordinates. Call an address together with a prefix a \emph{row}. A row and a bucket specify a \emph{point}. We encode points by binary words, and group words related by certain permutations. Within a group we sum answers at several resolutions. A signed combination of these sums has coefficient one on the answer we want and zero on many of the others. For each answer we subtract the contributions that survive from other points. Thus there are two different subtractions in the algorithm. One undoes a projection of the original numbers. The other undoes a deliberate identification of output coordinates.
+
+Figure~\ref{ap:fig:filter} illustrates the second idea. Suppose a group is indexed by pairs $(i,j)$. Add the sum over positions with the same first index and the sum over positions with the same second index, and subtract the sum over the whole group. The coefficient at $(i,j)$ is $1+1-1=1$. Positions agreeing in exactly one index cancel. Only positions disagreeing in both indices require correction. In Section~\ref{ap:sec:filter} we use many blocks of coordinates and decide how much information each sum can fix across all the blocks. Fixing more coordinates gives more sums to compute and fewer terms to correct.
+
+% ===== figures/filter.tex =====
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=.56cm,y=.56cm,font=\small]
+\foreach \z/\lab in {0/{Fix first},6/{Fix second},12/{All},18/{Combined}}{
+ \begin{scope}[shift={(\z,0)}]
+ \node[font=\sffamily\small,text=ink] at (2,4.62) {\lab};
+ \foreach \i in {0,1,2,3} \foreach \j in {0,1,2,3}{
+  \pgfmathtruncatemacro{\val}{(\z==0)*(\j==2)+(\z==6)*(\i==1)+(\z==12)+(\z==18)*((\j==2)+(\i==1)-1)}
+  \ifnum\val=1 \fill[teal!17] (\i,\j) rectangle +(1,1);\fi
+  \ifnum\val=-1 \fill[gold!12] (\i,\j) rectangle +(1,1);\fi
+  \ifnum\val=0 \node[text=faint] at (\i+.5,\j+.5) {$0$};\else
+  \node[font=\footnotesize] at (\i+.5,\j+.5) {$\val$};\fi
+ }
+ \foreach \r in {0,...,4}{\draw[faint,thin] (\r,0)--(\r,4) (0,\r)--(4,\r);}
+ \draw[ink,thick] (1,2) rectangle (2,3);
+ \end{scope}}
+\foreach \z/\op in {5/+,11/-,17/=} \node at (\z,2) {\large $\op$};
+\end{tikzpicture}
+\caption{Coefficients of a two-block signed sum at the framed position. The positive contribution there is retained. The negative contributions require correction only when both indices differ. In the general construction each test fixes some number of linear coordinates.}
+\label{ap:fig:filter}
+\end{figure}
+% ===== End figures/filter.tex =====
+
+
+Each sum is bilinear in the two lists of weights. Thus the whole computation can be described by a three-dimensional array, or tensor, with two input indices and an output index. Its entries are the coefficients of products of input weights in the respective outputs. Our construction makes each coefficient a product of coefficients for smaller blocks. This gives the tensor product structure needed for fast evaluation.
+
+\para{Correlating the encodings}
+In each group of nine bit positions, we designate some positions for the bucket and the rest for the row. We permute the nine positions together. The total number of ones is preserved. We choose the two encodings so that a linear function of these totals gives part of the first summand's address. This provides an index shared between an input and the output of the tensor computation. A Fourier transform provides a different index shared between the two inputs.
+
+The row is chosen first. For each fixed row we need enough encodings of buckets, but we are free to use \emph{different} encodings of the same bucket for different rows. This order of choice appears in the construction of He and the row-distribution search of {\O}stergaard~\cite{He,Ost}. The two-sided bias in~\cite{SW} also motivates our choice of distributions. We prescribe a joint distribution for the numbers of ones on the two sides. Correlation consumes some of the bucket's encoding capacity. In return, the resulting words occupy fewer classes under the allowed permutations. Even within a weight class the positions of the ones matter. For instance, a later test might expose two particular positions. Two words of the same weight can then leave different numbers of possibilities for the unexposed positions. We prescribe frequencies of individual patterns to exploit this difference.
+
+
+\para{Certifying a simultaneous improvement}
+The difficulty with prescribing the numbers of ones is checking a completed word when the visible and hidden bits reside in different lists. We require equality of some pairs of bits. An equality within one list gives a filter, and an equality across the two lists appends one bit to the join key. The set of tests is chosen at constant block size to cover every genuine completion. It may cover a completion several times. We bound the cost including all the copies and remove duplicates only when reporting. At extreme numbers of hidden bits we omit the extra tests and use two exponential moments instead.
+
+\para{Why the two labels matter}
+The log dimensions are about $(1.24771,1.67944,1.24771)$. Using just these dimensions in the universal rectangular bound~\cite{ACMV} gives about $1.81608$ after the suffix. Taking account of the two equality constraints lowers the bound to $1.814539469$. The argument takes one point of the asymptotic spectrum at a time. It moves the output toward a common center and uses rectangular matrix multiplication~\cite{Uzn,ABZ} to bound the changing edge costs. Both labels are used in the same rectangular products.
+
+For the crucial comparison, place a polynomial multiplication at the three terminals with its result at the center. Charge each polynomial a fee per unit of length. At optimal lengths, raising the fee on the output terminal lowers its total payment, and the other two payments share that loss. We prove a curvature inequality that constrains the payments between distinct choices of fees. A second change of fee then gives a uniform bound even in the extreme case where one input receives all the gain.
+
+\para{Origins of the argument}
+The outer reduction uses the modular listing approach of Liu~\cite{LiuMP,Liu} and the array and signed subgroup constructions of He~\cite{He}. Sections~\ref{sec:filter} and~\ref{sec:spectral} of the main text develop the shared labels and spectral transfers. The three-direction estimate in the Speedrun submission~\cite{Youssef} motivated retaining the three separate residual coefficients. The equality tests in Section~\ref{ap:sec:profiles} and the payment analysis in Sections~\ref{ap:sec:curvature}--\ref{ap:sec:raise} refine these arguments. The reduction, encoding and new rank estimate are proved together below. Standard spectral and polynomial inputs are stated where used.
+
+\para{Reading order}
+The algorithm can be read first by following Sections~\ref{ap:sec:reduction}--\ref{ap:sec:join} and then the execution order in Section~\ref{ap:sec:execution}. The two main obligations are Lemma~\ref{ap:lem:lists} on the size of the correction lists and Proposition~\ref{ap:prop:price} on the signed tensor. The former uses Sections~\ref{ap:sec:design}--\ref{ap:sec:estimates}. The latter uses the shape in~\eqref{ap:eq:two-labels} and the analysis in Sections~\ref{ap:sec:spectral}--\ref{ap:sec:transfer}. The exact rational certificate is described in Section~\ref{ap:sec:check}.
+% ===== End parts/introduction.tex =====
+
+
+% ===== parts/preliminaries.tex =====
+\section{Preliminaries}\label{ap:sec:pre}
+\para{Sizes and rates}
+Unless otherwise specified $\log$ denotes $\log_2$. For a size parameter $N$, an index set of cardinality $N^w$ has \emph{width} $w$. For a vector space over the field $\Fp$ of $p$ elements, the corresponding dimension is $w\log_p N$. A cost has \emph{rate} at most $r$ if for every fixed $\eps>0$ it is $O_\eps(N^{r+\eps})$. For an algorithm the quantifiers are in this order. For each fixed loss $\eps>0$ we choose one algorithm, including its block sizes and other constants, before the input size grows. A rate for a count has the analogous meaning. In the final theorem we fix a single loss and obtain a single algorithm. Write $U\lesssim V$ for $U=O_\eps(N^\eps V)$ for every fixed $\eps>0$. We use $[z]_+=\max(z,0)$.
+
+Our basic objects will be products of $s$ blocks of fixed size parameter $N_0$, so $N=N_0^s$. The base $N_0$ is a sufficiently large power of a fixed prime $p$. We first specify limiting widths. Rounding dimensions within each block to integers changes widths by $O(1/\log N_0)$. We can make a fixed list of rational logical widths exact by divisibility. The same $N_0$ need not be a power of two or three. An overhead bounded by a fixed polynomial in $\log N_0$ per block costs $O(\log\log N_0/\log N_0)$ in the rate. More generally, a factor $N_0^{o(1)}$ per block gives an arbitrarily small rate loss by increasing $N_0$ before letting $s$ grow. We account separately for choices whose number is exponential in $\log N_0$.
+
+\para{Convolution and characters}
+Take a sufficiently large prime $p>9$ and keep it fixed as the input grows. For a vector of length $m$ a prefix consists of the first $j$ coordinates and its suffix consists of the remaining $m-j$. A linear map preserves addition and scalar multiplication. An affine map is a linear map plus a fixed vector. All vector additions below are over $\Fp$ unless the group is specified. On a vector space $V$ write
+$(A*B)(r)=\sum_{a+b=r}A(a)B(b)$.
+For a primitive $p$th root of unity $\zeta$, the characters are the functions $\chi_w(a)=\zeta^{w\cdot a}$ for $w\in V$ in a fixed basis. The identity $\sum_w\chi_w(a)=|V|[a=0]$ gives Fourier inversion. Applying the one-coordinate transforms in succession computes convolution in $O_p(|V|\log(2|V|))$ field operations by pointwise multiplication. Our coefficients are in the fixed number field $\mathbb Q(\zeta)$. Section~\ref{ap:sec:finish} justifies exact arithmetic.
+
+\para{A small family of linear forms}
+We will repeatedly choose linear forms on $\Fp^m$ with $m=O(\log N)$. Put $\epsilon_N=\log^{-2}(2N)$. There is an enumerable family of size polynomial in $\log N$ in which, for each $a\ne 0$ and $b\in\Fp$, a uniform member $L$ satisfies
+\begin{equation}\label{ap:eq:menu}
+                 \Pr[L(a)=b]\le (1+\epsilon_N)/p .
+\end{equation}
+Indeed take the smallest extension field of $\Fp$ of order at least $pm/\epsilon_N$ and a nonzero $\Fp$-linear functional $\pi$ on it. For all extension elements $x,y$, use the row $(\pi(yx^i))_{0\le i<m}$. Outside at most $m-1$ roots in $x$, the value is uniform over $y$. This is the polynomial small-bias construction used here in the spirit of~\cite{AGHP}. An independent constant in $\Fp$ makes the value at one address uniform independently of the difference of two values. We use the standard model $\F_{p^j}=\Fp[X]/(E)$ for a monic irreducible polynomial $E$ of degree $j$. Such polynomials exist for every $j$. Raising to a power of $p$ is $\Fp$-linear by the binomial theorem. For this small extension one can find $E$ by exhaustive testing in time polynomial in $\log N$.
+
+\para{Empirical distributions}
+For probability distributions $P,Q$ on a finite alphabet with $Q>0$ put
+\[
+ \HH(P)=-\sum_x P(x)\log P(x),\qquad
+ \KL(P\Vert Q)=\sum_x P(x)\log(P(x)/Q(x)).
+\]
+Terms with $P(x)=0$ are zero. We use nonnegativity of relative entropy, its decrease under a function (the log-sum inequality), and the entropy chain rule. For a joint law $J$ with marginals $P,Q$ the mutual information is $\KL(J\Vert P\otimes Q)=\HH(P)+\HH(Q)-\HH(J)$. The \emph{type} of a string is its empirical distribution. A length-$m$ type $P$ has $2^{m\HH(P)+O(\log(m+1))}$ strings by the multinomial formula, and probability at most $2^{-m\KL(P\Vert Q)}$ under independent draws from $Q$. For a joint distribution, conditional entropy is the average of the entropies of the conditional laws. The chain rule writes joint entropy as the sum of marginal and conditional entropy. The type estimates apply also within each class of a conditioning variable. The number of types on a fixed alphabet is polynomial in $m$. See~\cite{CT}. Write $\nu_j(b)=2^{-j}\binom jb$ for $0\le b\le j$.
+
+\para{Tensors}
+For finite index sets we view an array $T_{ijk}$ as a tensor computing the bilinear map $(x,y)\mapsto(\sum_{ij}T_{ijk}x_i y_j)_k$. Its rank $\rk(T)$ is the minimum number of terms $a_i b_j c_k$ whose sum equals $T_{ijk}$. The Kronecker product $T\boxtimes T'$ has entry $T_{ijk}T'_{i'j'k'}$ on the three paired indices. Submultiplicativity gives the asymptotic rank
+\[
+              \arank(T)=\lim_{m\to\infty}\rk(T^{\boxtimes m})^{1/m}
+                          =\inf_{m\ge1}\rk(T^{\boxtimes m})^{1/m}.
+\]
+We call each index a factor and the vector space of values on that index its factor space. A scalar trilinear contraction pairs the output with a third vector. The cube bound of Alman, Conner, Micha{\l}ek and Vassilevska Williams~\cite[Theorem 1.1]{ACMV} gives $\arank(T)\le L^{2/\sqrt3}$ if every index has size at most $L$. Our larger computation needs a bound that also uses equalities between parts of different indices. We introduce the additional geometry just before using it in Section~\ref{ap:sec:spectral}.
+% ===== End parts/preliminaries.tex =====
+
+
+% ===== parts/reduction.tex =====
+\section{Counting by recovering the false solutions}\label{ap:sec:reduction}
+We will reduce the weighted problem to many counts with one common address space. The array size is $N^{2-u}$, but evaluating its defining sum independently at every address and bucket would take $N^2$ operations. Fix $0<u<1/2$, let $g=1-u$, and use vector spaces $\mathcal X,\mathcal U$ of widths $g,u$. A summand or target has an \emph{address} in $\mathcal X\times\mathcal U$ and a \emph{color} in $\mathcal U$. Write the summand addresses as $(x,d)$ and $(y,-b)$, and the target address as $(q,t)$. The second coordinate is called the offset. Store the second summand at index $(y,b)$ with the sign convention just specified. At each address there is at most one record from each list. Denote the weights by $A(x,d),B_1(y,b)$ and the colors by $f(x,d),h(y,b),Z(q,t)$. Missing summands have zero weight. Extend all color functions arbitrarily to unused addresses.
+
+\begin{defn}[Offset array]\label{ap:def:offset}
+Given these functions, compute for every $(q,t,y)$
+\begin{equation}\label{ap:eq:array}
+ W(q,t,y)=\sum_{b\in\mathcal U} A(q-y,t+b)B_1(y,b)
+                 \ind{f(q-y,t+b)+h(y,b)=Z(q,t)} .
+\end{equation}
+The value $y$ is called the bucket. The first summand's bucket is then $q-y$.
+\end{defn}
+\begin{thm}[Array theorem]\label{ap:th:array}
+Fix the rational $u=.376866154731082$ specified in Section~\ref{ap:sec:design}, and a sufficiently large prime $p$. For every fixed $\eps>0$ there is a deterministic algorithm computing the offset array with polynomially bounded integer weights in time
+\[
+                  O_\eps(N^{2-D+\eps}),\qquad D=.185460520001 .
+\]
+\end{thm}
+The colors may be arbitrary functions of all the coordinates. If the address dimension is not a multiple of the chosen block dimension, pad the bucket, offset and color coordinates with zeros to the next admissible size. Use zero weights off the embedded input addresses and read just the original cells. This increases the volume by a fixed factor. The following reduction explains why $g+u=1$ is useful.
+
+\subsection{Obtaining sparse error sets}
+If the target list is empty, return the empty list. If a summand list is empty, return all zeros. Combine equal summand values by summing their weights. Keep one copy of each distinct target value and distribute its answer to all its positions at the end. Translate both summand lists to nonnegative integers, translating the targets by the sum of the shifts. Give answer zero to targets outside $[0,\max A+\max B]$ after translation, and keep every target in that interval. Represent all values, with room for sums, in base $b_0=\lfloor p/4\rfloor$. If the incoming and outgoing carries of a digit are $e,e'\in\{0,1\}$, replace the target digit $c$ by $c+b_0e'-e$. Discard targets with an adjusted digit outside $[0,2b_0-2]$. Equality in each remaining digit is equivalent to equality over $\Fp$. Enumerate carry strings, requiring zero at both ends. The adjustments telescope upon multiplying the digit equations by the corresponding powers of $b_0$. Conversely a true solution determines the successive carries starting at the least significant digit. Thus every true solution is counted once. For fixed carries the per-digit translations also preserve distinctness within the target list. For fixed $0<\eta<1$, the number of strings is at most $2^{K\log_{b_0}n+O(1)}=O(n^\eta)$ upon taking $p$ sufficiently large depending on $K,\eta$.
+
+If no target survives these tests, skip this carry string. For signed weights, none of the tests for identifying false solutions uses a signed sum as a cardinality. We will use auxiliary calls with weights one and with distinct positive identifiers. Signs enter only when computing the weighted convolution and debiting the recovered triples.
+
+We now have three sets of vectors of dimension $m=O(\log n)$ and seek the solutions of $a+b=c$. Use $N$ the next admissible power of $N_0$ at least $n^{1+\eta}$. Choose $0<\tau<\min\{g,\eta/2\}$. We seek a common linear map to an address and a color, with the following properties on a large product of sublists.
+\begin{enumerate}
+\item Each list has distinct addresses.
+\item At each target there are at most $K_0=\lfloor N^{g-\tau}\rfloor$ projected pairs that violate the original equation, counted once for every digit they violate.
+\end{enumerate}
+
+\begin{lemma}\label{ap:lem:projection}
+Each carry instance can be partitioned deterministically into a bounded number of products satisfying these requirements, with different maps allowed. This takes rate at most $1+u$ in $N$.
+\end{lemma}
+\begin{proof}
+On any nonempty product form a potential with four terms. Count ordered pairs of distinct records with the same address in each list, divided by that list's size. The fourth term counts projected triples with failed-digit multiplicity divided by the number of targets times $K_0$. Choose address rows first, then color rows. At an intermediate step count agreements on the chosen rows only and multiply each term by $p^{-j}$ if $j$ of its rows are still to come. The initial value is at most
+\[
+             3n/N+O(m)n^2/(N^{1+u}K_0)=n^{-\Omega(\eta)} .
+\]
+Indeed $K_0=\Theta(N^{g-\tau})$, so the second term is $O(mn^2/N^{2-\tau})$. Its exponent in $n$ is at most $-2\eta+(1+\eta)\tau<-\eta$ up to the logarithm. Every difference in an active test is nonzero. By~\eqref{ap:eq:menu}, minimizing over the next row increases the potential by a factor at most $1+\epsilon_N$. There are only $O(\log N)$ steps. Count collisions by sorting. For a failed digit, restrict the summands to each pair of digit values, convolve the multiplicities at their current images, and sum over targets with a violating digit. This costs a polylogarithmic factor times the maximum volume $N^{1+u}$.
+
+Mark colliding records and targets exceeding the threshold. In every list the marked fraction is at most the final potential. The product of the unmarked parts satisfies the two requirements. Recurse on the other seven products, omitting empty ones and retaining the same $N$. Every child loses a factor $n^{\Omega(\eta)}$ in product cardinality from an initial bound of $n^3$. This gives bounded depth and branching.
+\end{proof}
+
+\subsection{From counts to identifiers}
+Fix a product from Lemma~\ref{ap:lem:projection}. For each digit and pair of summand symbols restrict those two lists accordingly and keep targets at which the symbols fail the digit equation. Call this a \emph{failure system}. All projected solutions in it are false and every false solution occurs in at least one system. At any target, the second summand addresses among the projected solutions are distinct, since each determines the first.
+
+\begin{lemma}[Linear isolation]\label{ap:lem:iso}
+There is a family of $\log^{O(1)}N$ linear bucket maps of width $g$ on addresses such that every nonempty set of at most $K_0$ addresses has a singleton bucket for some map. Construction and evaluation on all addresses take $N^{1+o(1)}$ time.
+\end{lemma}
+\begin{proof}
+We use the polynomial construction of Guruswami, Umans and Vadhan~\cite{GUV}, based on Parvaresh--Vardy codes~\cite{PV}. We give the details because linearity over the base field is important. Let $Q=p^{\lceil A_0\log_p\log(2N)\rceil}$ for a sufficiently large constant $A_0$. Put
+\[
+ h_0=Q/p^{\lceil4\log_p\log(2N)\rceil},\quad
+ d_0=\lceil\log_Q N\rceil,\quad m_0=\max(1,\lceil\log_{h_0}K_0\rceil).
+\]
+Then $Q^{m_0}\le N^g$ and $m_0h_0d_0<Q/5$ for large $N$. Indeed $\log Q/\log h_0$ tends to $A_0/(A_0-4)$, which we can make smaller than $g/(g-\tau)$. Identify addresses by linear padding with polynomials $f$ of degree below $d_0$ over $\F_Q$. Find a monic irreducible $E$ of degree $d_0$ by enumerating at most $Q^{d_0}=N^{1+o(1)}$ candidates and using the Frobenius irreducibility test~\cite{Rabin}. Namely, require $X^{Q^{d_0}}\equiv X\bmod E$ and $\gcd(E,X^{Q^{d_0/r}}-X)=1$ for every prime $r\mid d_0$. This works because $X^{Q^j}-X$ is the product of the distinct monic irreducibles over $\F_Q$ whose degrees divide $j$. Compute these powers by repeated modular powering. For each seed $a\in\F_Q$ output the evaluations at $a$ of the remainders of $f^{h_0^i}$ modulo $E$ for $0\le i<m_0$. Frobenius powering makes every map $\Fp$-linear.
+
+Suppose $t\le K_0$ distinct polynomials occupy fewer than $t\lfloor3Q/4\rfloor$ seed-bucket pairs. Interpolate a nonzero polynomial in the seed and the $m_0$ bucket variables vanishing on those pairs. Use seed degree below $\lfloor3Q/4\rfloor$ and the $t$ bucket monomials with exponent vectors the base-$h_0$ digits of $0,\ldots,t-1$. For each of the $t$ polynomials substitute the remainder polynomials in the bucket variables. The result has degree less than $3Q/4+m_0h_0d_0<Q$ and $Q$ roots. Hence each substitution vanishes identically. Before reduction, divide all coefficient polynomials in the seed by their largest common power of $E$. The substitution identities still hold in the polynomial ring, since multiplication by a nonzero polynomial is injective. Reducing modulo $E$ now gives a nonzero polynomial of degree below $t$ in one variable over $\F_Q[X]/(E)$ with $t$ distinct roots, a contradiction.
+
+Without a singleton at any seed there would be at most $tQ/2$ occupied pairs. Finally, take a basis of the map's rows and extend to the prescribed width and then to an address basis. Refinement preserves singletons.
+\end{proof}
+
+For each failure system and each seed, use this basis on all three address spaces and call~\eqref{ap:eq:array} with unit weights and again with identifiers on the second list. A count of one reveals the second record by the identifier sum and the first by subtraction. Initialize a queue of singleton cells only at retained targets of the current failure system. Upon removal of a pair at a target, update its cells in every seed for that target. Recheck a queued cell before using it. If any pair remained after termination, Lemma~\ref{ap:lem:iso} would give a singleton on that remainder. There are at most $N^{1+g}$ cells per seed and at most $NK_0$ deletions per system. Deduplicate by the triple of records across systems.
+
+In particular, when a second identifier is recovered from a singleton its address, including its offset, is known. Subtraction uses the full address in the seed basis. Injectivity within the first list then gives a unique first identifier. A queue entry records the target, seed and bucket, so removal at one target leaves every other target unchanged.
+
+Finally compute the projected counts with the original weights by convolution in volume $N^{1+u}$. Subtract the original weight product of each distinct false triple once. The larger of $1+u,1+g$ is below $2-D$. This reduces Theorem~\ref{ap:th:main} to Theorem~\ref{ap:th:array}, with the precise slack accounted for in Section~\ref{ap:sec:finish}.
+% ===== End parts/reduction.tex =====
+
+
+% ===== parts/compression.tex =====
+\section{Combining answers in a tensor product}\label{ap:sec:filter}
+The next two sections separate what the encoding must do from how we construct it. The size parameters are summarized in Table~\ref{ap:tab:widths}. Values in displays with a finite number of rounded digits are for orientation. The exact rational data used in the proof are specified in Section~\ref{ap:sec:design}.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrl@{}}\toprule
+Symbol&Approximate value&Meaning in the offset array\\\midrule
+$u$&$.376866$&Offset width and color width\\
+$g=1-u$&$.623134$&Bucket width\\
+$\ell$&$.247711$&Color prefix width\\
+$X=1+\ell$&$1.247711$&Address together with a prefix\\
+$L=u+\ell$&$.624577$&Offset together with a prefix\\
+$H$&$.363886$&Width preserved from the first input\\
+$B$&$1.870862$&Width of the physical word including its tag\\
+$T$&$.042591$&Tag width\\
+$v$&$.376873$&Width of the group acting on words\\
+$\gamma$&$.000010798$&Saving in the logarithm of the number of words\\
+$D$&$.185461$&Budget for distinguishing positions in an orbit\\
+$Y=B-\gamma-v+D$&$1.679439$&Width of an output key\\\bottomrule
+\end{tabular}
+\caption{Widths in base $N$. A width of $w$ means $N^w$ choices, up to the rounding convention in Section~\ref{ap:sec:pre}.}\label{ap:tab:widths}
+\end{table}
+
+\subsection{Points, words and displacements}
+Split each color into a prefix of width $\ell$ and a suffix of width $u-\ell$, indicated by subscripts $1,2$. For a linear map $F$ on addresses with values in the prefix space and a constant $\alpha$ in that space, put
+\begin{align*}
+ \red(x,d)&=f_1(x,d)+F(x,d),\\
+ \blue(y,b)&=-h_1(y,b)-F(y,-b)-\alpha,\\
+ \want(q,t)&=Z_1(q,t)+F(q,t)+\alpha .
+\end{align*}
+For $x+y=q$, $d-b=t$, the prefix test is precisely $\red(x,d)-\blue(y,b)=\want(q,t)$. Later we choose $F,\alpha$ to limit the correction work.
+
+Following He's prefix construction~\cite[Paint]{He}, a \emph{point} $P=(q,t,\xi,y)$ consists of a \emph{row} $(q,t,\xi)$ and a \emph{source} $y$ (the second bucket). The prefix $\xi$ is free. We will read only the points with $\xi=\want(q,t)$. A pair of inputs at $(x,d),(y,b)$ contributes at the point
+\[
+               (x+y,d-b,\red(x,d)-\blue(y,b),y).
+\]
+Here and below a point whose answer we read is called a \emph{receiver}, and a point contributing to that read is called a \emph{donor}. The two may coincide.
+
+Within each block we have a small collection of partial tables. In a table a represented point has one \emph{canonical} word, decoded to that point. The decoder is defined also on raw words beyond the canonical set. The first part of the word, the \emph{tag}, specifies which bit positions encode the row and which encode the source. For a fixed tag both decoders are affine functions over $\Fp$ of their own bits. Choosing the canonical row bits depends on the row alone, whereas choosing the source bits may also depend on that choice of row bits. Products of the partial tables cover all points. A receiver is \emph{owned} by the first product table covering it in a fixed order. In this table we use every canonical donor, whether or not the donor is owned there.
+
+An additive group $\Gamma$ over $\F_3$ of width $v$ acts on words by changing the tag and permuting bits. An \emph{orbit} consists of all words obtainable from a given word by this action. Use the union of orbits meeting the canonical words. We need two properties, proved in Section~\ref{ap:sec:design}.
+\begin{enumerate}
+\item There are at most $N_0^{B-\gamma-v+o(1)}$ such orbits per table.
+\item On each orbit the first $H$ units of $x=q-y$ are fixed, up to a constant common to the table.
+\end{enumerate}
+Choose a representative of each orbit. For each word $w$ in it fix one group element $\pi(w)$ carrying the representative to $w$. Several may exist. For two words in the same orbit their \emph{preferred displacement} is $\pi(w')-\pi(w)$. This choice avoids counting a contribution once for every group element that fixes the receiver.
+
+\subsection{A signed sum over nested subspaces}
+The group $\Gamma$ acts on one block. On $s$ blocks we use its direct power. Labels, words and preferred displacements below are blockwise unless we explicitly refer to their tuples.
+
+We generalize the cancellation in Figure~\ref{ap:fig:filter} using the nested subgroups of He~\cite[Shell]{He}. For a large fixed integer $J$ choose a \emph{flag}, meaning a nested sequence
+$\Gamma=\Gamma_0\supset\cdots\supset\Gamma_J=\{0\}$,
+where the index of $\Gamma_j$ in $\Gamma$ has width $jv/J$ up to rounding. Define $I_j=[\,\cdot\,\in\Gamma_j]$, $\Delta_0=I_0$, $\Delta_j=I_j-I_{j-1}$ for $j>0$. For a tuple $\delta=(\delta_1,\ldots,\delta_s)$ of block displacements let
+\begin{equation}\label{ap:eq:flag}
+ k(\delta)=\sum_{\substack{0\le j_i\le J\\\sum_i j_i\le \lfloor sJD/v\rfloor}}
+                         \prod_{i=1}^s\Delta_{j_i}(\delta_i).
+\end{equation}
+At zero this is one. For a nonzero component let $l_i$ be its last containing level, i.e., the largest $j$ with $\delta_i\in\Gamma_j$. For a zero component set $l_i=0$ by convention. A tuple is \emph{live} if it is nonzero and
+\[
+                   \sum_i l_i \ \ge\ \lfloor sJD/v\rfloor-s .
+\]
+For a nonzero component the only nonvanishing differences are $+1$ at level zero and $-1$ at level $l_i+1$. A zero component gives only $+1$ at level zero. Thus $k(\delta)$ is the sum of the coefficients through degree $\lfloor sJD/v\rfloor$ of
+\[
+               \prod_{i:\delta_i\ne 0}(1-z^{l_i+1}).
+\]
+If a nonzero tuple is not live, its entire polynomial fits below the cutoff and the sum is its value at $1$, namely zero. Hence every foreign donor of nonzero coefficient has a live preferred displacement. We also have $|k(\delta)|\le 2^s$.
+
+The point of the cutoff is that it gives a saving even if some displacements are much more expensive than others. We choose the flag \emph{after} computing the weights of the displacements, and use the same flag in every block.
+
+\begin{lemma}[Saving on live tuples]\label{ap:lem:flag}
+Fix $J$ and specify $m=N_0^{o(1)}$ nonnegative functions $f_i$ on $\Gamma$ before choosing the flag. Suppose $\sum_x f_i(x)\le N_0^{w_i+o(1)}$ uniformly in $i$. There is one flag for which, simultaneously for all $i$,
+\[
+ \sum_{\delta\ {\rm live}}\prod_{a=1}^s f_i(\delta_a)
+     \ \le\ N^{w_i-D+v/J+o(1)+O(1/s)} .
+\]
+Here $o(1)$ tends to zero as $N_0$ grows for fixed $J$. Thus the rate can be made arbitrarily close to $w_i-D$ by first taking $J$ large and then $N_0$ sufficiently large.
+\end{lemma}
+\begin{proof}
+Let $d=\dim_{\F_3}\Gamma$, $W_i=\sum_{x\ne0} f_i(x)$ and $m'$ be the number of positive $W_i$. Set $A(0)=0$ and $A(x)=\sum_{i:W_i>0} f_i(x)/W_i$ for $x\ne0$. Its total mass is $m'$. Starting with $U_d=\Gamma$, choose $U_{r-1}$ to be a hyperplane of $U_r$ minimizing the mass of $A$. Each nonzero vector of $U_r$ belongs to the kernels of $3^{r-1}-1$ of its $3^r-1$ nonzero linear forms. Averaging and telescoping therefore give
+\[
+ \sum_{x\in U_k\setminus\{0\}} f_i(x)
+ \le W_i\sum_{x\in U_k}A(x)
+ \le m' W_i\,\frac{3^k-1}{3^d-1}
+ \le m'W_i\,3^{k-d}.
+\]
+This includes $W_i=0$. Take $\Gamma_j=U_{d-\lfloor jd/J\rfloor}$. For a nonzero component with last level $l_a$ we can bound its weight by the nonzero mass on $\Gamma_{l_a}$. A zero component pays at most the original total mass and has $l_a=0$. Thus for fixed zero positions and last levels the product of the bounds is at most
+\[
+       N_0^{s(w_i+o(1))-(v/J)\sum_a l_a}.
+\]
+Here the factors from $m$ and rounding are absorbed uniformly in the $o(1)$. Liveness gives $(v/J)\sum_a l_a\ge sD-sv/J-v/J$. Summing over at most $(J+2)^s$ choices proves the claim.
+\end{proof}
+
+A useful extension allows the function to change from one block to the next. Given a fixed sequence $(i_1,\ldots,i_s)$ from the same family, the proof bounds its sum over live tuples by
+\[
+       N^{s^{-1}\sum_{a=1}^s w_{i_a}-D+v/J+o(1)+O(1/s)} .
+\]
+The chosen flag is unchanged, since the hyperplane bound holds for each function separately at every level. Summing over all sequences costs $m^s=N^{o(1)}$ in the block convention of Section~\ref{ap:sec:pre}.
+
+We use one function per required count or moment, summing over local tags, tables and words \emph{inside} the function. The factor $m'$ explains why the order matters. If one demanded the saving for all point indicators, some nonzero $x\in\Gamma_{J-1}$ would have a live constant tuple $(x,\ldots,x)$ of product weight one for its indicator.
+
+For rational weights the hyperplane choice is a finite comparison of rational sums. The few weights involving real powers can be replaced by rational upper bounds within a factor two on each positive entry, retaining exact zeros. The weights arise from finite sums and products of positive computable terms on explicitly enumerable sets. A factor two per block costs only $1/\log N_0$ in rate.
+
+\subsection{Evaluating the signed answers}\label{ap:sec:signed}
+Expand~\eqref{ap:eq:flag} into signed products of ordinary indicators. This creates at most $(2J+1)^s$ terms, with no increase in the level sum. A coset $a+\Gamma_j$ is the set of translates $a+z$ with $z\in\Gamma_j$. At level $j$ the \emph{key} of a word consists of its orbit and $\pi(w)+\Gamma_j$. Key equality tests whether two words in the same orbit have preferred displacement in $\Gamma_j$. For a product key $o$ let
+$M(x,t,\xi,y;o)$ indicate that $(x+y,t,\xi,y)$ has a canonical word of key $o$ in the current product table. For the two input indices $(x,d,c_1)$ and $(y,b,c_2)$, with $c_1,c_2$ prefix coordinates, use the bilinear tensor
+\begin{equation}\label{ap:eq:tensor}
+                  M(x,d-b,c_1-c_2,y;o).
+\end{equation}
+For fixed indices its entry is the product of the corresponding block indicators, since the table is a Cartesian product and each point has a canonical representative on every represented block. Thus this is a product of fixed block tensors. Each input has width $X$. Place the two weights at $c_1=\red(x,d)$ and $c_2=\blue(y,b)$, respectively.
+
+Let $S$ be a linear map on points into the suffix space. For a donor $P'$ we also group contributions by
+$f_2(x,d)+h_2(y,b)+S(P')$.
+This is a sum of functions of the two indices, since
+$P'=(x,d,c_1,0)+(y,-b,-c_2,y)$.
+For each suffix character $\chi$, multiply the first vector by $\chi(f_2(x,d)+S(x,d,c_1,0))$ and the second by $\chi(h_2(y,b)+S(y,-b,-c_2,y))$. Their product contributes exactly that character of the desired bin. Fourier inversion at each output implements the grouping with one copy of~\eqref{ap:eq:tensor} per suffix character. At an owned receiver $P$ with the wanted prefix read the output of its key at $Z_2(q,t)+S(P)$. 
+
+\para{What one receiver reads}
+Fix $P=(q,t,\xi,y)$ with $\xi=\want(q,t)$, and work in its owner table. Denote its canonical word by $w$. Sum over all points $P'=(q',t',\xi',y')$ represented in this table whose canonical words $w'$ are in the orbit of $w$. For each $P'$ and each second offset $b$, put $x'=q'-y'$ and $d=t'+b$. Summing the outputs with signs gives
+\begin{equation}\label{ap:eq:read}
+\begin{aligned}
+ \sum_{P'} k\big(\pi(w')-\pi(w)\big)\sum_b
+   & A(x',d) B_1(y',b)\\[-2pt]
+   &{}\cdot\ind{\xi'=\red(x',d)-\blue(y',b)}\\[-2pt]
+   &{}\cdot\ind{f_2(x',d)+h_2(y',b)+S(P'-P)=Z_2(q,t)} .
+\end{aligned}
+\end{equation}
+Indeed each expanded term tests key equality, while the suffix bin tests equality of the two shifted suffixes. For $P'=P$ we have $k(0)=1$, $d=t+b$, and $S(P'-P)=0$. The prefix and suffix tests together are exactly the color equality in~\eqref{ap:eq:array}. We have reduced the problem to finding the other summands of~\eqref{ap:eq:read} and subtracting each with its sign. Ownership is tested only at $P$. A donor owned by a different table still occurs in this sum.
+
+\para{The shared indices}
+The level-$j$ key has width at most $B-\gamma-v+jv/J$ up to vanishing losses. Thus the average output width is at most $Y$. In~\eqref{ap:eq:tensor} Fourier expansion in $(d-b,c_1-c_2)$ gives a common character of width $L$ on the two input indices, with opposite signs. The first input and output also share the width-$H$ index determined by $x$. If the output keys are unevenly distributed among its values, split each value's keys into pieces of size at most $\lceil N^{Y-H}\rceil$. The sum of ceilings is at most $2N^H$ up to rounding and rate losses. Copy the corresponding first-input slice once per piece, a linear operation. There is now a shared label for the piece, up to a constant factor in size. Write $\lambda$ for the piece label and $\omega$ for the character. In the order first input, output, second input, the transformed tensor has the form
+\begin{equation}\label{ap:eq:two-labels}
+ T_{(\lambda,i,\omega),(\lambda',j),(k,\omega')}
+  =\ind{\lambda=\lambda'}\ind{\omega=\omega'} C_{\lambda,i,j,k,\omega}.
+\end{equation}
+Here $C$ contains the Fourier coefficients of $M$, and we relabeled the character on the second input to absorb the sign. The two equalities hold simultaneously because the Fourier transform leaves $x$ unchanged and the duplication of its slice is independent of the character. The remaining indices $i,j,k$, called private indices, have respective widths
+\begin{equation}\label{ap:eq:private}
+                  X-L-H,\qquad Y-H,\qquad X-L.
+\end{equation}
+Section~\ref{ap:sec:finish} applies this splitting to fixed groups of blocks with approximately equal total level. This ensures that the shared-index estimate will apply to tensor powers.
+% ===== End parts/compression.tex =====
+
+
+% ===== parts/correction.tex =====
+\section{Finding the unwanted contributions}\label{ap:sec:join}
+
+For each receiver, the terms of~\eqref{ap:eq:read} with $P'=P$ already give the desired entry of~\eqref{ap:eq:array}. We list the other terms with nonzero coefficient and subtract them. Several copies of the same term may appear in the lists. We count \emph{all} copies when choosing the prefix and suffix maps, and keep exactly one when doing the subtraction. We allow every second offset $b$, including those of weight zero.
+
+\subsection{What each list knows}
+
+Fix a product table, a live displacement tuple $\delta$ and the receiver tags. In each block the displacement gives the donor tag and a permutation taking the receiver bits into the donor positions. Use receiver coordinates for both words. At each nine-bit site, let $I$ and $J'$ denote the receiver source positions and the donor source positions in these coordinates. A \emph{view} gives the receiver row bits on $I^c$ and the donor source bits on $J'$, with agreement on their intersection. The \emph{hidden} positions are precisely $I\setminus J'$. A hidden assignment completes the view to a raw receiver word $w$, and the displacement then gives the raw donor word $w'$. We use the affine forward maps even on words that will fail the final canonicality checks.
+
+
+% ===== figures/view.tex =====
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[x=.65cm,y=.65cm,font=\small]
+\foreach \x/\titletext in {0/Receiver source $I$,5.9/Donor source $J'$,11.8/Visible bits,17.7/Completed word}{
+ \node[font=\small\sffamily,text=ink] at (\x+1.5,3.68) {\titletext};
+ \foreach \i/\v/\src/\don in {0/1/1/0,1/1/1/1,2/0/0/1,3/1/1/0,4/1/0/1,5/0/0/0,6/1/0/0,7/1/0/0,8/0/0/0}{
+  \pgfmathsetmacro{\a}{\x+mod(\i,3)}
+  \pgfmathtruncatemacro{\b}{2-floor(\i/3)}
+  \pgfmathtruncatemacro{\step}{round(\x/5.9)}
+  \def\bg{mist}\def\content{\i}
+  \ifnum\step=0 \ifnum\src=1 \def\bg{cool!23}\fi\fi
+  \ifnum\step=1 \ifnum\don=1 \def\bg{teal!29}\fi\fi
+  \ifnum\step>1
+    \def\content{\v}\def\bg{cool!10}
+    \ifnum\src=1
+      \ifnum\don=1 \def\bg{teal!29}
+      \else \def\bg{gold!21}\ifnum\step=2 \def\content{?}\fi\fi
+    \fi
+  \fi
+  \filldraw[fill=\bg,draw=white,thick] (\a,\b) rectangle +(1,1);
+  \node[text=ink] at (\a+.5,\b+.5) {$\content$};
+ }
+ \draw[faint] (\x,0) rectangle +(3,3);
+}
+\draw[-{Latex[length=2mm]},ink,thick] (15.25,1.5)--(17.22,1.5);
+\end{tikzpicture}
+\caption{Following one word. The first two grids number the positions in receiver coordinates. The second source is pulled back under the permutation. The right list sees the row outside $I$ and the source $J'$. The left list supplies the two bits in $I\setminus J'$ (orange). The last two grids show bit values.}
+\label{ap:fig:view}
+\end{figure}
+% ===== End figures/view.tex =====
+
+
+\para{Conditions checked on a view}
+Require both tags to be assigned. In each block with nonzero displacement require the chosen receiver row and the prescribed counts of donor source weights by class, as defined in Section~\ref{ap:sec:design}. We can check these conditions from the view. In general the donor row is still unknown, so we defer checking whether the donor source was chosen for that row. At zero block displacement the entire word is visible. Require the chosen row and its actual chosen source in that table, even if other blocks have nonzero displacements.
+
+\para{The two records}
+The right record carries a view and a second offset $b$. It knows the receiver row $R=(q,t,\xi)$ and donor source $y'$. The left record carries the hidden assignment and a first address $(x',d)$. The table, tags and actual displacement tuple must agree on the two records. Write $R'=(q',t',\xi')$ for the donor row. The affine decoders at fixed tags give decompositions
+\[
+ R'=R'_0+R'_1,\qquad P'-P=Q_0+Q_1.
+\]
+The right record computes the terms with subscript zero from the visible bits and all affine constants. The left record computes the terms with subscript one from the hidden bits alone, using the linear parts of the maps.
+
+Require $\xi=\want(q,t)$ on the right. To match records, require equality of the two columns in each line of
+\begin{equation}\label{ap:eq:join}
+\begin{array}{@{}ll@{}}
+ \text{Left}&\text{Right}\\ \midrule
+ x'-R'_{1,q} & R'_{0,q}-y'\\
+ d-R'_{1,t} & R'_{0,t}+b\\
+ \red(x',d)-R'_{1,\xi}&R'_{0,\xi}+\blue(y',b)\\
+ f_2(x',d)+S(Q_1)&Z_2(q,t)-h_2(y',b)-S(Q_0).
+\end{array}
+\end{equation}
+The first two lines give $x'=q'-y'$ and $d=t'+b$. Thus a completion and $b$ determine both input addresses. The third line tests the prefix of the donor, and the last line uses linearity of $S$ to test the suffix in~\eqref{ap:eq:read}. We choose these color maps in stages.
+
+
+% ===== figures/example.tex =====
+\para{One term of the signed sum}\label{ap:par:example}
+Consider Figure~\ref{ap:fig:view}. Let $I=\{0,1,3\}$ and $J'=\{1,2,4\}$. The receiver has ones at positions $0,1,3,4,6,7$. The view contains the bits at positions $1,2,4,5,6,7,8$, leaving $0,3$ hidden. For this example work modulo $11$. Decode $q$ as the number of ones outside the source and $y$ as minus the number inside it. Keep $t=1$ and $\xi=5$ fixed. This small decoder illustrates the equations locally. Section~\ref{ap:sec:design} constructs the actual tables.
+
+There are six ones. Changing the source changes both $q$ and $y$, while $q-y$ stays equal to six. The receiver and donor are
+\[
+ P=(3,1,5,8),\qquad P'=(4,1,5,9).
+\]
+Two of the four ones counted by $q'$ are visible. The remaining two add $2$ to $q'$ and subtract $2$ from $y$. Thus $R'_0=(2,1,5)$, $R'_1=(2,0,0)$ and
+\[
+                 Q_0=(-1,0,0,-1),\qquad Q_1=(2,0,0,2).
+\]
+Take $(x',d)=(6,5)$ and $(y',b)=(9,4)$. Let $F(x,d)=x+d$, $\alpha=1$ and $S$ sum the four point coordinates. With input colors $(7,5),(3,4)$ and receiver target color $(0,0)$, the red, blue and wanted prefixes are $7+6+5=7$, $-3-(9-4)-1=2$ and $0+3+1+1=5$, respectively. The entries of~\eqref{ap:eq:join} become
+\[
+\begin{array}{@{}lccr@{}}\toprule
+ &\text{Left key}&\text{Right key}&\text{Common residue}\\\midrule
+ \text{First bucket}&6-2&2-9&4\\
+ \text{Offset}&5-0&1+4&5\\
+ \text{Prefix}&7-0&5+2&7\\
+ \text{Suffix}&5+4&0-4-(-2)&9\\\bottomrule
+\end{array}
+\]
+In particular $5+4+S(P')=0+S(P)=6$. This pair contributes to the receiver's shifted bin although $P'\ne P$. Suppose the words pass the final tests and the preferred displacement has coefficient $-1$. For weights $2,-3$, the signed sum then contains $(-1)\cdot 2\cdot(-3)=6$ from this donor. We subtract $6$ once. The sign of the coefficient is essential.
+% ===== End figures/example.tex =====
+
+
+\subsection{Additional equalities and their multiplicities}
+
+Write $h$ for the number of hidden positions in the entire tuple divided by $\log N$. It depends only on the tags and displacements. For $.395\le h\le .55$, use the following additional tests in each block whose tag changes. Section~\ref{ap:sec:profiles} provides an ordered family of $K$ experiments for that block and its fixed tag and displacement data. Each experiment specifies equalities between pairs of bits at individual sites, in the receiver and donor frames. Convert both sets of equalities to receiver coordinates. Every completion for which both words are canonical passes at least one experiment. In blocks whose tag stays fixed, and in \emph{every} block when $h$ lies outside the interval, use a family consisting of one empty experiment.
+
+Replicate each side by a choice of one experiment per block. Check an equality within one side immediately. For each equality crossing the two sides, append the corresponding bit on each side to the matching key, in a prescribed order. For example, in Figure~\ref{ap:fig:view}, equality of bits $0$ and $3$ is checked on the left. Equality of bits $0$ and $4$ adds bit $0$ to the left key and bit $4$ to the right. Also match the experiment indices themselves. Thus for a given completed word the possible common index tuples are precisely the Cartesian product of its local sets of passing experiments. Even if two experiments specify identical equalities, their indices distinguish their copies.
+
+A \emph{tested completion} means a completed raw word satisfying the view conditions, together with one such passing tuple of indices. It includes the table, tags and displacement. Neither ownership nor the preferred displacement is imposed yet. A replicated view counts every tuple of indices passing the internal tests on the right, irrespective of what the left can supply.
+
+\begin{lemma}[Enumeration bounds]\label{ap:lem:lists}
+For the encoding of Section~\ref{ap:sec:design} and the parameters of Table~\ref{ap:tab:widths}, one can choose the tables, experiments and flag so that the following bounds hold before any color tests. Sum over all product tables, live displacements and tag choices.
+\begin{enumerate}
+\item The left records, including the first address and experiment indices, have rate at most $2-D$.
+\item The views before appending $b$ have rate at most $2-u+\ell-D$ both without replication and with right replication.
+\item Tested completions before appending $b$ have rate at most $2+\ell-D$.
+\item Tested completions with $(q,t)=(q',t')$, before appending $b$, have rate at most $B+\kappa-D$, where $\kappa$ is the replication rate in~\eqref{ap:eq:kappa} and $B+\kappa<2$.
+\end{enumerate}
+The local data can be tabulated at fixed block size. With arbitrarily small rate losses, the lists can be generated in time proportional to the charged sizes, deferring expansion on the right until the receiver prefix has passed. The completion counts, including multiplicity, admit the product representation below.
+\end{lemma}
+
+The estimates are proved in Section~\ref{ap:sec:estimates}. We give the generation and counting procedures here to specify which objects must be bounded.
+
+\para{Generating products}
+For each block record the partial table, whether the displacement is zero, its last containing level with the convention of~\eqref{ap:eq:flag}, and the integer number $\beta$ of hidden bits. Call these data a block profile. There are at most $(J+1)(\log N_0)^{O(1)}$ possibilities per block, using Lemma~\ref{ap:lem:cover}. Indeed a nonzero displacement has one of $J$ possible last levels. A sequence of profiles determines liveness and the branch of the test on $h$. We can loop over these sequences at arbitrarily small rate cost by Section~\ref{ap:sec:pre}. The comparison with either rational endpoint for $h$ can equivalently be made by comparing integer powers of $2$ and $N$.
+
+At fixed block size tabulate the actual displacements and tags \emph{inside} the local lists for each profile. For each branch tabulate hidden assignments with their allowed left indices, and views without replication with their lists of allowed right indices. In a product of lists first check that every factor is nonempty. Enumerate only nonempty products, using at most polynomial time in $s$ per tuple after the fixed preprocessing. On the left append all first addresses. On the right we can scan the unreplicated views and compute each replication count by multiplying the lengths of its local index lists. We can skip expansion entirely if one length is zero. Offsets and surviving right index tuples will be enumerated only for views passing the receiver prefix.
+
+\subsection{Choosing the prefix without listing the completions}
+
+After choosing $j$ prefix coordinates let $V_j$ count replicated views satisfying the receiver test so far. Let $P_j$ count tested completions at different addresses satisfying both prefix tests so far, and $E_j$ count tested completions at equal addresses satisfying just the receiver test so far. In all three counts include every choice of $b$. Lemma~\ref{ap:lem:lists} gives
+\[
+ V_0\lesssim N^{2+\ell-D},\qquad
+ P_0\lesssim N^{2+\ell+u-D},\qquad
+ E_0\lesssim N^{B+\kappa+u-D}.
+\]
+These counts are nonnegative and do not use the signed coefficients or input weights.
+
+Write $F_*=F+\alpha$ for the affine prefix map. On a tested coordinate the two required values are
+\[
+ F_*(q,t)=\xi-Z_1(q,t),\qquad
+ F_*(q',t')=\xi'-f_1(x',d)-h_1(y',b).
+\]
+The second identity follows from $(q',t')=(x',d)+(y',-b)$. For distinct addresses, their difference is nonzero. A fresh row from~\eqref{ap:eq:menu} with an independent uniform additive constant satisfies both conditions with probability at most $(1+\epsilon_N)/p^2$. Indeed the linear part must give the prescribed difference, and the constant then has one required value. For $V_j$ and $E_j$ only the first condition is tested and its probability is $1/p$.
+
+At each step choose the row and constant minimizing the new value of
+\[
+ \frac{p^j V_j}{V_0}+\frac{p^{2j}P_j}{P_0}+\frac{p^jE_j}{E_0},
+\]
+omitting terms with zero denominator. The average increases by a factor at most $1+\epsilon_N$. At $m=\ell\log_p N$ coordinates the potential is therefore at most $3(1+\epsilon_N)^m=O(1)$. In particular $V_m\lesssim N^{2-D}$, and
+\begin{equation}\label{ap:eq:before}
+ P_m+E_m\lesssim N^{2+u-\ell-D}+N^{B+\kappa+u-\ell-D}
+                 \lesssim N^{2+u-\ell-D}.
+\end{equation}
+Equal addresses may still give different points. We keep these candidates for the suffix step.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lccc@{}}\toprule
+Objects & Before prefix & After prefix & After suffix\\\midrule
+Unreplicated views without $b$&$2-u+\ell-D$&&\\
+Replicated right records $V$&$2+\ell-D$&$2-D$&\\
+Different addresses $P$&$2+\ell+u-D$&$2+u-\ell-D$&\\
+Equal addresses $E$&$B+\kappa+u-D$&$B+\kappa+u-\ell-D$&\\
+Unequal points combined&&$2+u-\ell-D$&$2-D$\\\bottomrule
+\end{tabular}
+\caption{Upper rates for the prefix and suffix choices. All rows except the first include the offset $b$. The last row counts reports before the exact checks, with all experiment multiplicities.}
+\label{ap:tab:potential}
+\end{table}
+
+\subsection{Computing the three counts}
+
+For $V_j$ scan the unreplicated views without offsets. For each passing view multiply its replication count by $|\mathcal U|=N^u$, since the receiver prefix is independent of $b$. This scan fits the target rate because $\ell<u$. Neither the replicated views nor their offsets need to be expanded for this count.
+
+For the completion counts, fix a live sequence of block profiles. Use three indices
+\[
+ a=(x',d,c_1),\qquad b_*=(y',b,c_2),\qquad r=(q,t,\xi),
+\]
+where $c_1,c_2$ range over the prefix space. In block $i$, let $C_i(a_i,b_{*,i},r_i)$ count the local choices of tags, displacement, completed raw bits and one passing experiment index for the specified profile and branch. Impose the view conditions and all equalities of that experiment. Require the receiver row to decode to $r_i$ and the donor point to decode to the corresponding block of
+\[
+                (x'+y',d-b,c_1-c_2,y').
+\]
+All hidden assignments and experiment indices are summed inside this finite table. Define $C_i^{=}$ by additionally requiring equality of the receiver and donor addresses in this block.
+
+Let $U_j(a)$ impose agreement of $c_1$ with $\red(x',d)$ on the first $j$ coordinates. Let $V'_j(b_*)$ impose agreement of $c_2$ with $\blue(y',b)$ on those coordinates, with $c_2$ zero elsewhere. Let $W_j(r)$ impose the receiver prefix test on the first $j$ coordinates. These are indicator functions. Form the scalar
+\begin{equation}\label{ap:eq:potential-contraction}
+ \mathcal T_j(C)=\sum_{a,b_*,r} U_j(a)V'_j(b_*)W_j(r)
+                          \prod_{i=1}^s C_i(a_i,b_{*,i},r_i).
+\end{equation}
+A tested completion and $b$ force both input addresses and the row $r$. On a tested coordinate the two colors force $c_1,c_2$ and the table requires their difference to be $\xi'$. On an untested coordinate the only representation with $c_2=0$ is $(\xi',0)$. Thus each passing completion with its index tuple and offset is counted once. For $\mathcal U_j(C)$ use the same contraction with $U_j$ replaced by one and $V'_j$ replaced by the condition $c_2=0$ everywhere. This leaves only the receiver prefix test.
+
+Sum over the live sequences to obtain
+\[
+ P_j=\sum_{\rm sequences}\bigl(\mathcal T_j(C)-\mathcal T_j(C^{=})\bigr),
+ \qquad E_j=\sum_{\rm sequences}\mathcal U_j(C^{=}).
+\]
+The subtraction removes equality in \emph{all} blocks, retaining pairs whose addresses differ in even one block. Only the coefficient array in~\eqref{ap:eq:potential-contraction} must factor. The three vectors may depend on every block of their respective indices, as the color functions and the chosen linear forms generally do.
+
+Each of the three indices has width $X$. The cube bound of Section~\ref{ap:sec:pre} and the fixed powers in Section~\ref{ap:sec:finish} give rate $2X/\sqrt3<1.441$ for these scalar computations. The profile sequences cost arbitrarily little in the rate. Trying every next row and constant throughout the prefix adds only a polylogarithmic factor.
+
+\subsection{Choosing the suffix and subtracting each contribution once}
+
+Generate the left records and expand the right records passing the full receiver prefix, now appending all offsets. Their rates are at most $2-D$ by Lemma~\ref{ap:lem:lists} and the bound on $V_m$. Use the common data, experiment indices, crossing equalities and first three lines of~\eqref{ap:eq:join} as matching keys. The count in~\eqref{ap:eq:before} majorizes all matches. Indeed each match gives a tested completion and an offset, which force its two records including their common indices. At equal addresses we have even allowed the donor prefix to go unchecked in $E_m$.
+
+We count only matches with $P'\ne P$ when choosing $S$. For any proposed next row, append to the keys the fourth line of~\eqref{ap:eq:join} on all suffix coordinates chosen so far, including the trial coordinate. Sort by these keys and sum the products of the two frequencies at each key. A second such count with $Q_1$ and $-Q_0$ appended on the respective sides counts precisely the matches with $P'=P$. Subtract it. This computes the number of surviving unequal points without enumerating the matches.
+
+For each unequal pair the argument $Q_0+Q_1$ of the new row is nonzero. By~\eqref{ap:eq:menu} a row minimizing the remaining count leaves at most a fraction $(1+\epsilon_N)/p$. Iterating for $(u-\ell)\log_p N$ coordinates gives a factor $O(N^{-(u-\ell)})$. Thus even with repetitions the remaining reports have rate at most $2-D$. All these sorts and trials fit the same rate.
+
+To enumerate just the unequal pairs, partition them by the first coordinate at which $Q_1$ and $-Q_0$ differ. For each coordinate and each ordered pair of distinct symbols there, restrict the two lists accordingly, append the earlier coordinates to the final keys and enumerate the Cartesian products of matching groups. Each unequal pair appears in exactly one such product. The number of passes is polylogarithmic for fixed $p$.
+
+For each report reconstruct $w,w'$ and check that both are the canonical words of their decoded points in this table. Check that the receiver is owned here and that the actual displacement is $\pi(w')-\pi(w)$. We order product tables lexicographically, so the first covering table is the product of the first covering choices in the individual blocks. There is no ownership test on the donor. Finally require the reported experiment in each block to be the \emph{first} one passed by that completed word in the prescribed local order. These checks use fixed local lookups. The first-choice test was deliberately omitted from the counting potentials.
+
+For every surviving report subtract $A(x',d)B_1(y',b)\,k(\delta)$ from the signed answer at the receiver. Compute $k(\delta)$ by multiplying the block polynomials for~\eqref{ap:eq:flag} and summing the coefficients through the cutoff. Their absolute values and partial sums are bounded by $2^s$, so this takes polylogarithmic time with logarithmic-bit integers.
+
+Every foreign contribution in~\eqref{ap:eq:read} with nonzero coefficient has a live preferred displacement. In the receiver's owner table its canonical words determine the view and hidden assignment. They satisfy the view conditions, and the covering property supplies at least one passing experiment in each block. For the given offset they therefore yield a report with the unique tuple of first passing indices. Conversely each subtraction satisfies both tests in~\eqref{ap:eq:read} with precisely its signed coefficient. This removes every foreign contribution exactly once, including those with negative coefficients. Identical points were excluded, so the desired terms with coefficient $k(0)=1$ remain.
+% ===== End parts/correction.tex =====
+
+
+% ===== parts/construction.tex =====
+\section{Correlated encodings}\label{ap:sec:design}
+
+We construct the block tables used in Section~\ref{ap:sec:filter}. A table must
+encode many logical rows and, for each row, many possible sources. The number
+of physical orbits matters separately. We prescribe the joint frequencies
+of the row and source patterns at small groups of bits. Conditional counts
+give enough sources for each row, while a bias in the orbit frequencies
+reduces the number of output keys. The same joint frequencies will allow us
+to test completions in Section~\ref{ap:sec:estimates}.
+
+\subsection{Sites, tags and the action}
+Write $n_0=\log N_0$. A block has a physical tag and a sequence of sites,
+each consisting of nine bits indexed by $\F_3^2$. In its local coordinates a
+class-$i$ site uses the source mask $I_i$. The remaining $n_i=9-k_i$
+positions encode the row, where $k_i=|I_i|$. The four masks are the
+integers $1,11,79,95$ in order, with bit $3a+b$ indicating membership of
+$(a,b)$, starting at bit zero. Thus $(k_1,k_2,k_3,k_4)=(1,3,5,6)$.
+There is one population of sites. The number of sites of class $i$ is
+$M_i=m_i n_0+O(1)$, the same for every tag. Put
+\[
+ M=\sum_i m_i,\qquad F_{\rm src}=\sum_i k_i m_i,\qquad B=T+9M .
+\]
+These are respectively the site count per unit $n_0$, the width of the
+raw source bits and the total physical width including the tag. We use the
+exact parameters of Table~\ref{ap:tab:laws}, with $u=1-g$ and $X=1+\ell$.
+The field \code{credit} of \code{retuned/laws.json} gives $\gamma$.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\toprule
+Parameter & Value & Parameter & Value\\\midrule
+$m_1$ & $.017952861404810$ & $g$ & $.623133845268918$\\
+$m_2$ & $.163075140367377$ & $\ell$ & $.247710520929772$\\
+$m_3$ & $.016710050065024$ & $H$ & $.363886273214607$\\
+$m_4$ & $.005403174483419$ & $T$ & $.042590672762710$\\
+$\gamma$ & $.000010798151308$ & $v$ & $.376872699184427$\\
+$D$ & $.185460520001000$ & $B$ & $1.870861709648380$\\
+\bottomrule
+\end{tabular}
+\caption{Exact masses and widths for the single population of sites.}
+\label{ap:tab:laws}
+\end{table}
+
+Take a tag space of width $T$ over $\F_3$. The group $\Gamma$ is the
+direct sum of this space and a space of width $v-T$ over $\F_3$, with
+dimensions rounded as in Section~\ref{ap:sec:pre}. The first component acts
+by addition to the tag. At each physical site choose an independent
+uniform linear map from the second component to $\F_3^2$ and translate
+the nine positions by its image. The maps stay fixed across tags. This
+defines a group action since both changes add under composition.
+
+For each physical tag independently, distribute the multiset of classes
+uniformly over the sites. At each site choose an independent uniform
+affine bijection of $\F_3^2$ from its local coordinates to physical ones.
+The number of such bijections is $9(9-1)(9-3)=432$, by choosing the
+translation and the two independent columns. A fixed nonzero displacement
+preserving the tag acts in local coordinates by independent uniform
+translations at the sites. Indeed a uniform linear map on a fixed nonzero
+vector gives a uniform image, and conjugation by an affine frame permutes
+the translations. For a displacement changing the tag, conditional on the
+physical translations, the two tags have independent layouts. The relative
+map carrying the donor site back into receiver coordinates is therefore
+uniform affine, even conditional on the receiver frame.
+
+\subsection{Joint frequencies and conditional counts}
+Identify a bit pattern with its set of ones. In local coordinates write
+$x\subseteq I_i^c$ for a row pattern and $y\subseteq I_i$ for a source
+pattern. Their weights are $w=|x|$, $b=|y|$. Use the positive probability
+matrix $J_i(w,b)$ given by \code{joint} in \code{retuned/laws.json}, in
+increasing order of both weights. Write $R_i(w)$ and $p_i(b)$ for its
+marginals. To define $\rho_i(x)$, list all integers from $0$ through
+$511$ disjoint from $I_i$ in increasing order. Add $10^9$ to each
+corresponding adjustment in \code{retuned/rows.json} and normalize the
+resulting numbers separately at each weight. Use the pattern law
+\begin{equation}\label{ap:eq:law}
+       \Pr_i(x,y)=J_i(|x|,|y|)\,\rho_i(x)\big/\binom{k_i}{|y|}.
+\end{equation}
+The positions of the ones in the row matter because a donor mask can
+intersect two rows of the same weight differently.
+
+Round $M_i\Pr_i(x,y)$ to integer counts $N_i(x,y)$ with sum $M_i$ and
+errors at most one, using the same rounding at all tags. For example,
+round down and then add one at the largest fractional remainders until the
+sum is correct. Call a raw row \emph{legal} if its class-$i$ counts are
+$N_i(x)=\sum_y N_i(x,y)$. Given a legal row, a source is \emph{compatible}
+if its counts within each row pattern are precisely $N_i(x,y)$.
+For fixed tags the two counts are consequently
+\[
+ \prod_i\frac{M_i!}{\prod_x N_i(x)!},
+ \qquad
+ \prod_{i,x}\frac{N_i(x)!}{\prod_y N_i(x,y)!}.
+\]
+The second count is independent of which legal row we use.
+
+In this section and the next let $R,S$ denote the two pattern entropies
+summed with the masses, $h_R,h_S$ the two weight entropies and $I$ the
+mutual information summed in the same way. Explicitly,
+\begin{align*}
+ h_R&=\sum_i m_i\HH(R_i),&
+ R&=h_R+\sum_{i,w}m_i R_i(w)\HH(\rho_i\mid w),\\
+ h_S&=\sum_i m_i\HH(p_i),&
+ S&=h_S+\sum_{i,b}m_i p_i(b)\log\binom{k_i}b,\\
+ I&=\sum_i m_i\KL(J_i\Vert R_i\otimes p_i).
+\end{align*}
+Here $\HH(\rho_i\mid w)$ is the entropy within weight $w$. The pattern
+likelihood ratio against independent marginals is
+$J_i(w,b)/(R_i(w)p_i(b))$, so the mutual information is exactly that
+of the weights. By multinomial counting the two displayed counts have
+rates $R$ and $S-I$ in base $N_0$, with errors $o(1)$ in the exponents.
+
+For a uniform legal row the vector of row weights is uniform on its type
+classes. All refinements have the same count since permuting sites within
+each class acts transitively on the weight vectors. There are
+$N_0^{h_R+o(1)}$ such vectors. For a uniform compatible source, keep the
+row fixed and replace $N_i(x,y)$ in the conditional count by the counts
+summed over $|y|=b$. This gives $N_0^{h_S-I+o(1)}$ source weight
+vectors since the source weight conditioned on $x$ depends only on $w$
+in the limiting law. Again all vectors have the same number of refinements,
+this time by permutations within each fixed row pattern. We use the strict
+inequalities
+\begin{equation}\label{ap:eq:entropy}
+             R+T>X,\qquad S-I>g,\qquad h_R>H,\qquad h_S-I>H .
+\end{equation}
+The certificate in Section~\ref{ap:sec:check} checks these and the other
+numerical comparisons below. For $R$ it starts with uniform row patterns
+at each weight and subtracts the mass-weighted divergences from those
+uniform distributions, which is exactly the entropy formula above.
+
+\subsection{A common map and canonical tables}
+Reserve $T'=T-10^{-14}$ units of the address outside the shared coordinates
+for a logical tag over $\Fp$. The certified margin $R+T-X>10^{-13}$
+gives $R+T'>X$, and $T'<1-H$ by Table~\ref{ap:tab:laws}. Each logical
+tag will be assigned a distinct physical tag.
+Use the first $H$ units of $q$ and $y$ as shared coordinates, possible
+since $H<g$. Choose one uniform linear map $U$ over $\Fp$ of output
+width $H$ on vectors of site weights in physical site order. On a raw
+row use $U$ of the row weights for the shared part of $q$. On a raw
+source use $-U$ of the source weights for the shared part of $y$.
+Weights are linear in bits over $\Fp$, and $p>9$ distinguishes all
+weights. For each tag and each side independently, use fresh uniform
+linear forms on the side's bits for all remaining coordinates other
+than the logical tag. In particular $1-H-T'$ of the private row width
+belongs to the address and $\ell$ to the prefix.
+
+\begin{lemma}\label{ap:lem:cover}
+There exist $O(\log N_0)$ partial tables covering every logical row and
+source pair of the block. Each has one chosen raw row per represented
+row and one compatible source per represented pair. The forward decoders
+are affine on fixed tags. The shared part of $q-y$ is the image by $U$
+of the total site weights plus a constant common to the table.
+\end{lemma}
+\begin{proof}
+Fix any layout and physical tag. Sample either a uniform legal row or,
+for any fixed legal row, a uniform compatible source. Let $W$ be the
+sample size, $P$ the number of private images excluding the logical tag,
+$Q$ the number of shared images and $\delta$ the probability that the
+weight vectors of two independent samples coincide. Thus $Q=N_0^H$ and
+$PQ$ has width $X-T'$ for rows or $g$ for sources. The expected
+collision probability $c$ of the image law satisfies
+\[
+                  \E c\le W^{-1}+\frac{1+Q\delta}{PQ}.
+\]
+Identical bit strings contribute $W^{-1}$. Distinct strings agree in the
+private image with probability $1/P$, independently of $U$. If their
+weights differ, agreement on $U$ has probability $1/Q$, and otherwise
+we allow probability one. This proves the bound. The preceding uniform
+counts give $\delta=N_0^{-h_R+o(1)}$ or $N_0^{-(h_S-I)+o(1)}$,
+respectively. Hence $Q\delta=o(1)$ and $PQ/W=o(1)$ by
+\eqref{ap:eq:entropy} and the choice of $T'$.
+
+For any law on $PQ$ symbols of collision probability $c$, Cauchy--Schwarz
+bounds its total variation distance to uniform by
+$\tfrac12\sqrt{PQc-1}$. Taking expectations gives $o(1)$ by concavity
+of the square root. For each raw row $a$, let $e(a)$ be the fraction of
+logical sources missed by the compatible strings under the chosen maps.
+This is at most the source image distance to uniform, by considering
+the missing set. For each attained logical row choose a preimage
+minimizing $e(a)$ and then a single compatible inverse for each attained
+source. Give unattained logical rows loss one. Averaged under the
+row image law the loss is at most the mean of $e(a)$ under uniform legal
+rows. Averaging instead under uniform logical rows adds at most the row
+image distance to uniform. Thus the expected fraction of missed pairs is
+$o(1)$, even with the common map on both sides.
+
+Averaging over physical tags and applying Markov's inequality shows that
+with probability tending to one a fraction $1-o(1)$ of the tags each
+miss fewer than half the pairs. There are enough such tags for an
+injection of the logical tags because $T'<T$. Fix this injection. For a
+table, shift the entire nontag row space and source space by one pair of
+translations, common across tags, before looking up the inverses. Undo
+these translations in the forward decoders. A uniform such pair misses
+any specified logical pair with probability at most $1/2$. Independent
+choices of $O(\log N_0)$ translations cover all $N_0^{X+g}$ pairs by
+the union bound.
+
+On an assigned tag the logical tag is a constant. On unused physical tags
+extend the raw decoders by the same rule with an arbitrary logical tag,
+without choosing inverses there. The shared part of the difference is
+$U$ of the sum of the two weight vectors, with a fixed translation. This
+sum is invariant because the action only permutes bits inside each site.
+\end{proof}
+
+\subsection{Counting physical orbits}
+Let $\mathcal O$ be the partition of the $512$ bit patterns on a site into
+orbits under the affine bijections of $\F_3^2$. Let $\omega$ be the law
+of the orbit of $x\cup y$ when class $i$ has probability $m_i/M$ and
+the patterns have law~\eqref{ap:eq:law}. The fair-bit law on these orbits
+is $\omega_0(O)=|O|/512$. Every canonical word has the same orbit
+histogram up to the fixed rounding, and all its translates retain that
+histogram. For independent fair bits the probability of the histogram is
+at most $N_0^{-M\KL(\omega\Vert\omega_0)+o(1)}$ by the type bound.
+Multiplying by the raw word count including tags bounds the size of the
+union of retained orbits by $N_0^{B-\gamma+o(1)}$, since
+\begin{equation}\label{ap:eq:orbit}
+                   \gamma<M\KL(\omega\Vert\omega_0).
+\end{equation}
+
+We also need to control stabilizers. A displacement changing the tag
+fixes no word. At a nonzero displacement preserving the tag, a nonidentity
+translation at a site has three cycles of length three and fixes a
+fraction $2^{-6}$ of the bit patterns. Averaging over the nine translations
+gives $(1+8\cdot2^{-6})/9=1/8$. Independence over sites bounds the
+expected number of fixed raw words summed over all such displacements
+by $N_0^{B+v-T-3M+o(1)}$. The strict inequality $3M>v-T+\gamma$
+makes this smaller in rate than the identity contribution allowed above.
+We fix the layout to meet this estimate together with the bounds in
+Section~\ref{ap:sec:estimates}. On any invariant set the sum of the fixed
+word counts over group elements is $|\Gamma|$ times the number of
+orbits, by summing stabilizer sizes within each orbit. This proves the
+orbit width bound $B-\gamma-v$ in Section~\ref{ap:sec:filter}.
+% ===== End parts/construction.tex =====
+
+
+% ===== parts/counts.tex =====
+\section{Counting views and completions}\label{ap:sec:estimates}
+
+We prove Lemma~\ref{ap:lem:lists}. We first work within a block and sum over
+all displacements. At the end we use Lemma~\ref{ap:lem:flag} on whole tuples.
+All counts include the choice of table. The $O(\log N_0)$ choices in a
+block cost $o(1)$ in its rate.
+
+\subsection{Visible bits and local conditions}
+Require both tags to be assigned. At zero block displacement require the
+actual chosen row and source pair of the table. The entire word is visible
+in that block, even if other displacements are nonzero. At nonzero block
+displacement require the chosen receiver row and the donor source
+\emph{weight} frequencies by class induced by the rounded pattern counts.
+These tests use only the view. The inverse for the donor source can depend
+on its row, which may still be unknown.
+
+At a receiver site of class $i$ write $\sigma I_j$ for the donor mask
+transported to the receiver frame. Put
+\[
+        d=|I_i\cap\sigma I_j|,\qquad H_{ij}(\sigma)=k_i-d .
+\]
+The view specifies the bits in $I_i^c$ and $\sigma I_j$. There are
+$H_{ij}(\sigma)$ hidden bits in $I_i\setminus\sigma I_j$. These counts
+depend only on tags and displacement. Write $\beta$ for their sum in a
+block, and $h=\sum_{a=1}^s\beta_a/\log N$ for the hidden width of the
+tuple. We apply extra tests precisely when $.395\le h\le .55$.
+
+\para{Averaging over layouts}
+For a fixed tag and a nonzero displacement preserving it, $\sigma$ is a
+uniform translation $\tau$ with $j=i$, independently at different sites.
+For changed tags, conditional on the receiver layout and the physical
+translations, the donor frames are independent uniform affine bijections.
+To average the donor classes, sample them independently with probabilities
+$m_j/M$ and condition on the counts $M_j$. This gives the required
+uniform arrangement. The probability of the counts is at least
+$n_0^{-O(1)}$ by the multinomial formula since $M_j=m_j n_0+O(1)$.
+Thus an upper estimate of a nonnegative conditional expectation costs
+only a factor $n_0^{O(1)}$ over its unconditional version. Before
+removing the conditioning we may multiply the local factors by $z_j/z_i$
+for arbitrary positive $z_i$. Their product is exactly one since each
+class occurs equally often in the two frames. We use this freedom
+separately for different estimates.
+
+\subsection{Counting views without replication}
+For a positive trial law $t_j$ on $\{0,\ldots,k_j\}$, independently
+generate the donor source at each site by choosing its weight with law
+$t_j$ and choosing uniformly within that weight. Let
+\[
+ A(t)=\sum_j m_j\KL(p_j\Vert t_j).
+\]
+Each donor source string satisfying the marginal quotas has probability
+$N_0^{-S-A(t)+o(1)}$. Indeed its normalized log probability is
+$\sum_{j,b}m_jp_j(b)\log(t_j(b)/\binom{k_j}b)+o(1)$.
+Fix a legal receiver row. At a site with row pattern $x$, agreement of
+the two prescriptions requires the donor source to match the specified
+bits on $\sigma I_j\setminus I_i$. Of these, $a=|x\cap\sigma I_j|$
+are ones. The agreement probability is
+\[
+       V_t(i,j,x,\sigma)=\sum_{\ell'=0}^{d}\binom d{\ell'}
+                  \frac{t_j(a+\ell')}{\binom{k_j}{a+\ell'}} .
+\]
+The sum enumerates the ones on the overlap. The number of allowed
+donor strings is at most the product of the agreement probabilities
+times $N_0^{S+A(t)+o(1)}$, by dropping the quotas after paying the
+inverse probability. Each such string and the fixed row determine one
+view.
+
+Let $a_i(x)=m_iR_i(|x|)\rho_i(x)$, the limiting count of the specified
+row pattern per unit $n_0$. Define the savings
+\begin{align*}
+ O_V(t)&=-A(t)-\sum_{i,x}a_i(x)\log \E_\tau V_t(i,i,x,\tau),\\
+ C_V(t,z)&=-A(t)-\sum_{i,x}a_i(x)
+  \log\left(\sum_j\frac{m_jz_j}{M z_i}\E_\sigma V_t(i,j,x,\sigma)\right),
+\end{align*}
+where the second expectation uses uniform affine bijections. Use
+$t^{(1)},t^{(2)},z$ from \code{alt1}, \code{alt2}, \code{Y} in
+\code{retuned/laws.json}. The last field is a vector of class
+multipliers, distinct from the output width $Y$.
+
+\begin{lemma}\label{ap:lem:local}
+For nonzero displacements, summed over tags and displacements, the
+expected counts of views before replication have upper rates
+\[
+ \begin{array}{@{}ll@{}}
+ \text{Unchanged tag}&R+S+v-O_V(t^{(1)})<X+g,\\
+ \text{Changed tag}&T+R+S+v-C_V(t^{(2)},z)<X+g.
+ \end{array}
+\]
+For nonzero displacements preserving the tag the completion count has
+upper rate $R+F_{\rm src}+v<2+\ell$. At zero displacement both counts
+have upper rate $X+g$.
+\end{lemma}
+\begin{proof}
+For each tag sum over all legal receiver rows, of rate $R$. For a fixed
+row the layout averages factor over sites after the class conditioning
+described above is removed. The row counts are $n_0a_i(x)+O(1)$,
+so the log of the product gives exactly the indicated sums of logs.
+There are at most $N_0^{v-T+o(1)}$ displacements per tag in the
+unchanged case and $N_0^{v+o(1)}$ in the changed case. Adding the tag
+width $T$ gives the two rates. At an unchanged tag we can count
+completions by allowing all raw receiver source bits in addition to the
+row. No extra tests will replicate such blocks. The three strict
+inequalities are checked by \code{retuned/check_sites.py}. At zero displacement
+each represented point gives just one pair, and there are at most
+$N_0^{X+g}$ points per table including the logical tag.
+\end{proof}
+
+\subsection{A cover by equality tests}\label{ap:sec:profiles}
+A genuine completion satisfies the prescribed joint weight counts in
+both frames. We exploit this condition without listing the pairs of
+records that realize a given histogram. Instead we cover the required
+words by families of tests, each consisting only of equalities between
+bits. We count every successful test, including several successes on the
+same word.
+
+For each fixed layout, changed tag pair and displacement, construct the
+following family in one block. Write $(r_i,y_i,c_i,z'_i)$ for row $i$
+of \code{scores} in the law file. These are positive rationals, with the
+first three at most one. In the receiver frame of each site select
+unordered pairs of distinct positions independently. Require equality
+with probability $1-r_i$ on row pairs, $1-y_i$ on source pairs and
+$1-c_i$ on mixed pairs. Repeat independently in the donor frame, also
+when the same physical pair occurs in both frames. All selections
+together form one experiment.
+
+For a fixed site word with weights $(w,b)$ in a given frame, its success
+probability there is
+\[
+ P_i(w,b)=r_i^{w(n_i-w)}y_i^{b(k_i-b)}
+                c_i^{w(k_i-b)+b(n_i-w)}.
+\]
+The exponents count the unequal pairs of each kind, all of which must
+be omitted. Let $N_i[w,b]$ sum the rounded $N_i(x,y)$ over these
+weights. Every word meeting the joint counts in both frames has the
+same success probability
+\begin{equation}\label{ap:eq:kappa}
+ P_0=\prod_{i,w,b}P_i(w,b)^{2N_i[w,b]}=N_0^{-\kappa+o(1)},
+ \qquad \kappa=-2\sum_i m_i\E_{J_i}\log P_i(w,b).
+\end{equation}
+Let $b_0=9\sum_i M_i$ and $K=\lceil10(1+b_0)/P_0\rceil$. With $K$
+independent experiments the probability of missing any required word is
+at most $2^{b_0}(1-P_0)^K\le2^{b_0}e^{-10(1+b_0)}<1/4$.
+
+For any raw word $W$ of these $b_0$ bits let $P(W)$ denote its probability
+of passing one experiment in the two given frames. The expected number
+of successful word and experiment pairs, allowing all raw words, is
+$K\sum_W P(W)$. By Markov's inequality and the preceding coverage
+bound there is a family covering every required word with total
+multiplicity at most
+\begin{equation}\label{ap:eq:cover-size}
+                          4K\sum_W P(W).
+\end{equation}
+Choose such a family by finite search, separately for each local choice
+of tags and displacement. All tests of this property are rational.
+This works for every layout and all choices of the canonical inverses.
+At unchanged tags use just one empty experiment.
+
+When the tuple uses the cover, replicate both lists by the local
+experiment labels, including the labels in the matching key. A selected
+equality internal to one record is a filter on that record. For a
+crossing equality append the corresponding bit on each side of the key.
+This works in either frame since tags and displacement specify the
+permutation. For each completed word and label satisfying these tests
+there is one visible assignment and one hidden assignment. At reporting
+time only the first passing label at each block is retained, as in
+Section~\ref{ap:sec:join}. The size estimates count all labels before that
+final test.
+
+\subsection{Changed-tag completions with multiplicity}
+For a local pattern $V$ in class $i$ define
+$\phi_i(V)=z'_iP_i(|V\cap I_i^c|,|V\cap I_i|)$. Write $\phi_i(w,b)$
+for the same function of the two weights. For the affine orbits of
+Section~\ref{ap:sec:design} put
+\[
+ d_O=\sum_i\frac{m_i}{M|O|}\sum_{V\in O}\phi_i(V),\qquad
+ Q_2=\sum_{O\in\mathcal O}\frac{|O|}{512}\,d_O^2 .
+\]
+The saving for the whole block is
+\begin{equation}\label{ap:eq:score}
+ E_{\rm cov}=2\sum_i m_i\E_{J_i}\log\phi_i(w,b)-M\log Q_2 .
+\end{equation}
+
+To see this, multiply each probability factor in $P(W)$ by the appropriate
+$z'_i$. Each frame contains exactly $M_i$ sites of class $i$, so this
+inserts the common factor $\prod_i(z'_i)^{2M_i}$. Average the resulting
+product over the layout and uniform raw bits, dropping the class
+conditioning in \emph{both} frames at cost $n_0^{O(1)}$. Conditional on
+the physical translations and the raw bits of a site in orbit $O$, the
+two independent affine frames send those bits to independent uniform
+members of $O$. Indeed the physical translation belongs to the affine
+group and each image in the orbit has the same number of preimages among
+group elements. Averaging over the two independent classes gives $d_O^2$.
+Fair bits choose $O$ with probability $|O|/512$, yielding $Q_2$ at
+one site. The product factors across sites. This estimate holds for each
+fixed displacement without requiring independence between displacements.
+
+Consequently the expected upper bound~\eqref{ap:eq:cover-size} for a fixed
+changed tag and displacement is at most
+\[
+ n_0^{O(1)}\,4K\,2^{b_0}\,Q_2^{\sum_i M_i}
+                  \prod_i(z'_i)^{-2M_i}.
+\]
+Its rate is $B-T+\kappa+M\log Q_2-2\sum_i m_i\log z'_i
+=B-T-E_{\rm cov}$ by~\eqref{ap:eq:kappa}. Summing over tags and
+displacements gives $B+v-E_{\rm cov}<2+\ell$. The certificate gives
+$\kappa<.014940$, $E_{\rm cov}>.0000238879$ and a margin exceeding
+$5.01\cdot10^{-13}$ in the last rate inequality, using the unrounded
+values. Together with Lemma~\ref{ap:lem:local}, this bounds the block
+count for the cover across all three displacement cases.
+
+\subsection{Completions at equal addresses}
+First ignore the experiment labels. Different assigned physical tags
+give different logical tags, so equal addresses require an unchanged
+tag. At zero displacement all raw words together have rate $B$.
+At a fixed tag and nonzero displacement consider first distinct raw row
+strings. Before inverse selection the same independent private address
+forms are applied to both strings. Their nonzero difference vanishes on
+all those forms with probability $N_0^{-(1-H-T')}$, unchanged by the
+translations of Lemma~\ref{ap:lem:cover}. The strict inequality
+$1-H-T'>v-T$ pays for all tag-preserving displacements.
+
+For coincident row strings the raw bits must satisfy equality between
+each row position and its translate. For a nonidentity translation, these
+edges lie in disjoint cycles of length three. One or two selected edges
+of a cycle impose that many independent equalities, and all three impose
+two. Thus a class-$i$ site imposes at least $a_i=\lceil 2n_i/3\rceil$
+independent equalities on the $n_i$ selected edges. Including the identity
+translation, the mean fraction of fair strings that survive is at most
+$(1+8\cdot2^{-a_i})/9$. Independence over sites and the checked bound
+\[
+            \sum_i m_i\log\frac9{1+8\cdot2^{-a_i}}>v-T
+\]
+again pay for the displacements. In both cases we have allowed every raw
+word before choosing inverses. The total expected count, with tags and
+displacements, has upper rate $B$. Each matching pair uses one common
+label at each block, so allowing the experiment multiplicities adds at
+most $\kappa$ to the rate.
+In fact equality of addresses throughout the tuple implies unchanged
+tags in every block. Each such family consists only of the empty
+experiment, so the replication allowance here is conservative.
+
+\subsection{Moments for the two tails}\label{ap:sec:tail}
+Outside the interval $[.395,.55]$ we keep the view conditions and use
+only one empty experiment per block. To charge a failure of the interval
+test on the \emph{whole tuple}, first take a single-block moment. For
+$a>0$ and positive multipliers $b_i'$ put
+\begin{align*}
+ F_{ij}(\sigma)&=a^{H_{ij}(\sigma)},&
+ O_a&=\sum_i m_i\log\E_\tau F_{ii}(\tau),\\
+ C_a&=\sum_i m_i\log\left(\sum_j
+       \frac{m_j b'_j}{M b'_i}\E_\sigma F_{ij}(\sigma)\right),&
+ L_a&=\max\{0,v-T+O_a,v+C_a\}.
+\end{align*}
+For a displacement $\delta$ sum $a^\beta$ over tables and tags to
+obtain a weight $f_a(\delta)$. We can allow all physical tags.
+At zero displacement $\beta=0$. At a nonzero displacement preserving
+the tag the product of the site averages has rate $O_a$. At a changed
+tag insert $b'_j/b'_i$ and remove the conditioning on donor class
+counts as before, obtaining $C_a$. Thus the expected sum of $f_a$ over
+all displacements has rate at most $\max\{T,v+O_a,T+v+C_a\}=T+L_a$.
+
+Use unit multipliers and take $(a,h_0)=(.99,.395)$ for the lower tail,
+$(1.01,.55)$ for the upper tail. On the corresponding tail,
+\[
+             N^{-h_0\log a}\prod_{i=1}^s a^{\beta_i}
+                        =a^{(h-h_0)\log N}\ge1 .
+\]
+Allowing every raw word costs $B-T$ beyond the tag count. Hence
+multiplying the weights over the tuple and summing over live
+displacements with Lemma~\ref{ap:lem:flag} gives, in each tail, rate at most
+\begin{equation}\label{ap:eq:exception}
+             B+L_a-h_0\log a-D<2+\ell-D-.00015.
+\end{equation}
+For the left list there are $2^\beta$ hidden assignments in one block.
+Take $a=2$ and $(b'_1,b'_2,b'_3,b'_4)=(1,1.521134,2.370638,2.997747)$.
+Including the first address and applying the flag gives
+$1+T+L_2-D<1.68$. The right list on the tails is unreplicated.
+
+\subsection{One layout and one flag for all the counts}
+We spell out the order of choices behind these applications of the flag.
+The bounds in expectation concern a fixed number of nonnegative
+single-block sums. Include the fixed-word sum in Section~\ref{ap:sec:design},
+the two unreplicated view bounds, the changed-tag upper bound
+\eqref{ap:eq:cover-size}, the equal-address sums and the three hidden-bit
+moments. Choose the layout, the linear maps of the action and the
+decoding maps simultaneously. Markov's inequality with a sufficiently
+large fixed multiplier and a union bound preserve all these estimates up
+to constant factors, together with the high-probability tag condition in
+Lemma~\ref{ap:lem:cover}. The estimates prior to selection use supersets of
+the allowed rows and words. Fix the tag injection, inverse choices and
+translations, and the local experiment families. The identity counts
+that use the chosen inverses hold deterministically. All these choices are
+finite and can be found by search using the counts with slack in the
+rates. In particular, one may first bound the random sum on the
+right of~\eqref{ap:eq:cover-size} together with the other layout costs.
+After fixing the layout, choose the families separately. Each has to meet
+both conditions, coverage and the multiplicity bound, for its own tag pair
+and displacement. There is no union bound over the number of tag pairs.
+
+At each displacement form separate weights by summing over the local
+tables and tags. Use the unit tag count, the unreplicated view count,
+the completion count with all successful labels when the cover is used,
+the equal-address count before replication and the three $f_a$ above.
+Include zero displacement in each weight. All these functions are now
+fixed, so Lemma~\ref{ap:lem:flag} supplies one flag saving $D$ in rate for
+each product. The same block design can be reused in every factor.
+The cover completion count can be bounded on all live tuples with those
+tests active, then restricted to the middle interval. Each tail is
+bounded separately by~\eqref{ap:eq:exception}. This yields the total
+completion rate $2+\ell-D$. At equal addresses multiplying the
+unreplicated count by at most $N^{\kappa+o(1)}$ gives $B+\kappa-D<2-D$.
+
+\para{The two lists}
+The unreplicated views on all live tuples have rate $X+g-D=2-u+\ell-D$
+by Lemma~\ref{ap:lem:local}. For the middle interval use the unit tag
+count, of rate at most $T+v-D$ after the flag. For fixed tags, tables
+and displacements the left has $N$ first addresses and $N^h$ hidden
+assignments. The view specifies all raw bits except the hidden ones,
+so the right has at most $N^{B-T-h+o(1)}$ views before offsets.
+Each side uses at most $N^{\kappa+o(1)}$ label tuples. Thus the
+respective rates before the prefix test, without second offsets, are
+bounded by
+\[
+  1+.55+\kappa+v+T-D,\qquad B-.395+\kappa+v-D .
+\]
+The first is below $1.997-D$. Adding $u-\ell$ to the second also
+gives less than $1.997-D$, so the second is below $2-u+\ell-D$.
+This last comparison expresses the right bound in the units of
+Lemma~\ref{ap:lem:lists}. Together with the tail estimates it proves both
+list bounds.
+
+\para{Local products and generation}
+Record in each block the table, zero status, last containing level and
+integer $\beta$. There are at most $(J+1)(\log N_0)^{O(1)}$ choices
+per block. The sequence determines liveness and the branch of the
+hidden-width test. The rational thresholds can be tested exactly by
+comparing integer powers of $2$ and $N$. With the branch fixed, sum over
+the matching tags, displacements, words and successful experiment labels
+inside each local coefficient of~\eqref{ap:eq:potential-contraction}.
+All conditions on these objects are local. Products of the coefficients
+therefore count completed words with their full multiplicities.
+
+Store the corresponding local lists, skipping Cartesian products with
+an empty factor. The left can enumerate hidden assignments with labels
+passing its internal filters and append the first address. On the right,
+scan the views once per required count, without appending offsets.
+The number of labels passing the right filters is the product of local
+counts. The receiver prefix is independent of the second offset, so
+multiply this product by $N^u$ in the prefix potential. Expand the
+surviving label choices and offsets only for views passing the chosen
+receiver prefix. The generation procedure of Section~\ref{ap:sec:join}
+then incurs only the charged list sizes and arbitrarily small rate
+losses. This proves Lemma~\ref{ap:lem:lists}.
+% ===== End parts/counts.tex =====
+
+\reportpart{PART II\qquad THE ASYMPTOTIC RANK ESTIMATE}
+
+% ===== parts/spectral.tex =====
+\section{Pricing the two shared indices}\label{ap:sec:spectral}
+
+Consider the tensor~\eqref{ap:eq:two-labels} before paying for the suffix.
+Using just its three widths $(X,Y,X)$ would give the bound
+$2X^2/\sqrt{4X^2-Y^2}$ by the rectangular format theorem
+of Alman, Conner, Micha{\l}ek and Vassilevska Williams
+(ACMV)~\cite[Theorem~1.2]{ACMV}, since $X<Y<\sqrt{2}X$.
+For our parameters this is about $1.68692724$, exceeding the budget
+$2-D-(u-\ell)\simeq1.68538385$.
+We exploit the equalities on the two labels by assigning a separate
+cost to each shared index.
+
+\subsection{Geometric inputs}
+
+Work over the algebraic closure of the coefficient field.
+A restriction of a tensor applies one linear map per factor.
+A spectral point on a fixed set of factors is a nonnegative function on
+tensors, monotone under restriction, additive on direct sums and
+multiplicative on Kronecker products, taking value zero at zero and one
+on nonzero tensors of rank one. A direct sum uses disjoint blocks at
+every factor. Strassen's spectral theorem~\cite{Str,WZ} gives
+$\arank(T)=\max_\phi\phi(T)$ over these points.
+
+Fix $\phi$ and denote its three positions by $A,B,C$ in the order first
+input, output, second input. In this section $B$ as a position is
+distinguished from the numerical block width by context. We state the
+spectral space results we use, following~\cite{AMV,ACMV} and the
+extension and midpoint results cited there~\cite{Claude,Open}.
+By~\cite[Theorem~3.3]{AMV} we may work in a complete
+$\operatorname{CAT}(0)$ space preserving all original values.
+Writing $[x,y]_t$ for the point at fraction $t$ on a geodesic, its
+defining convexity inequality is
+\[
+ d(q,[x,y]_t)^2\le (1-t)d(q,x)^2+t d(q,y)^2
+                      -t(1-t)d(x,y)^2,\qquad 0\le t\le1.
+\]
+The spectral structure has the following properties.
+\begin{enumerate}
+\item A nonzero tensor placed at a finite list $S$ of positions has a
+logarithmic value $h_S(T)$, equal to $\ln\phi(T)$ on the original
+list. Values add on products and are jointly convex in the positions
+along geodesics. Inserting a trivial factor leaves the value unchanged.
+Factors at the same position are grouped. The diagonal tensor of size
+$m$, with one common index at all the positions, has value
+$\delta(S)\ln m$. On a singleton the value of every nonzero tensor is
+zero. For a list of positive diameter, $\exp(h_S/\delta(S))$ is a
+spectral point on its grouped factors. These points may depend on $S$.
+\item We have $\delta(A,B,C)=1$ and $\delta(x,y)=d(x,y)$.
+Deleting a position can only decrease $\delta$, and adding a position
+in the closed convex hull of a list preserves $\delta$. Indeed a
+duplicate position is free, and convexity and continuity then give the
+hull assertion. Continuity follows by moving a factor of dimension $m$
+from $x$ to $y$ using a size-$m$ identity between them, at cost
+$d(x,y)\ln m$. For any three positions the diagonal rate is at most
+half their perimeter~\cite[Lemma~3.9]{Zhou}, as recorded
+in~\cite[(2.3)]{ACMV}.
+\item At any point $Q$ the tangent cone carries compatible, convex
+spectral values homogeneous under simultaneous dilations about its
+root~\cite[Lemma~5.2]{AMV}. Write $\log_Q x$ for the initial velocity
+of the segment from $Q$ to $x$ traversed in unit time. The tangent
+diagonal rate at $(\log_Q x)_{x\in S}$ is at most $\delta(S)$ by
+convexity, taking the limit of the rate at time $t$ divided by $t$.
+\end{enumerate}
+
+We also use the following metric facts~\cite{BH}. Projection onto a
+nonempty closed convex set does not increase distances, and nested
+nonempty bounded closed convex sets have nonempty intersection.
+The tangent cone is the completion of initial velocities under the
+distance given by the limit of distances at time $t$ divided by $t$
+as $t\downarrow0$. Thus $x\mapsto\log_Q x$ contracts distances weakly.
+The cosine law defines angles in this cone. Two rays making an angle
+less than $\pi$ span a Euclidean sector. Along a unit direction from
+$Q$ the initial derivative of the distance to $x\ne Q$ is minus the
+cosine of the angle with the ray towards $x$. For $x=Q$ this derivative
+is one. Inequalities in these cosines extend by continuity from
+directions of geodesics to all unit directions of the cone.
+
+\subsection{Edge and radial costs}
+
+Write $s_A=d(B,C)$ and define $s_B,s_C$ cyclically.
+For three nonnegative widths $\mathbf h$ let $x\ge y\ge z$ be their
+decreasing rearrangement and set
+\[
+ \M(\mathbf h)=x+y+\frac{\Pos{z(x+y)-xy}^2}{4xyz},
+\]
+interpreting the fraction as zero at $z=0$. The rectangular matrix
+multiplication bound~\cite{Uzn,OpenMM} in its all-fields
+form~\cite[Theorem~1.2]{ABZ} gives, for \emph{any} triple of positions,
+\begin{equation}\label{ap:eq:mm}
+ \mathbf h\cdot(s_A,s_B,s_C)\le\delta(A,B,C)\M(\mathbf h).
+\end{equation}
+In fact, the product of independent identities on the three edges is
+the matrix multiplication tensor. For rational widths take edge sizes
+$2^{m h_i}$ for common multiples $m$ of the denominators. The cited
+bound gives rank at most $2^{m(\M(\mathbf h)+o(1))}$. A rank decomposition
+is a restriction of the full diagonal of that size. Comparing values
+and dividing by $m\ln 2$ gives~\eqref{ap:eq:mm} in the limit.
+Continuity gives real widths. The bound is nondecreasing in each
+argument. Where the fraction is active, the expression is
+$(xy+yz+zx)^2/(4xyz)$ and the derivative in $x$ has the sign of
+$x(y+z)-yz$, with the analogous signs in $y,z$. All are nonnegative
+there. The remaining pieces and their boundaries follow directly.
+
+For nonnegative weights let
+\[
+ \mathcal F(a,b,c)=\min_Q\big\{a\,d(Q,A)+b\,d(Q,B)+c\,d(Q,C)\big\}.
+\]
+Projection restricts the search to the bounded closed convex hull of
+the terminals. Intersecting nested closed sublevel sets there proves
+attainment. We measure costs of tensor dimensions by dividing $h_S$
+by $\ln N$. With $E=L/2$ and $R=H/2$, the cost at our spectral
+point before the suffix is bounded by
+\begin{equation}\label{ap:eq:format}
+ E s_B+R s_C+\mathcal F(a,b,c),\qquad
+ a=X-E-R,\quad b=Y-R,\quad c=X-E .
+\end{equation}
+Indeed at an auxiliary position $Q$ contract against the array
+$C_{\lambda,i,j,k,\omega}$ in~\eqref{ap:eq:two-labels}. To supply its
+private indices use identities from $Q$ to each terminal, of the
+widths in~\eqref{ap:eq:private}. Supply the character and piece labels by
+diagonals on $(Q,A,C)$ and $(Q,A,B)$, respectively. If $Q$ is a
+terminal the local map retains its terminal indices. Writing
+$\rho_i=d(Q,i)$, the shared costs are at most
+$E(s_B+\rho_A+\rho_C)$ and $R(s_C+\rho_A+\rho_B)$ by the upper
+perimeter bound. Adding the private costs and minimizing gives
+\eqref{ap:eq:format}. This argument also gives the simpler bound
+$X(\rho_A+\rho_C)+Y\rho_B$ at every $Q$ by the triangle inequality.
+All these width estimates allow the arbitrarily small rate losses
+from rounding.
+
+\subsection{Transferring a radial charge}
+
+Choose planar vectors $U_0,V_0$ of lengths $b,c$ at distance $a$,
+possible by the strict triangle inequalities checked in the certificate.
+Put $b(q)=\|U_0-q\|$ and $c(q)=\|V_0-q\|$.
+Figure~\ref{ap:fig:shared} shows these two vectors as $U,V$.
+
+% ===== figures/shared.tex =====
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,>=Latex]
+\coordinate (A) at (0,0); \coordinate (B) at (2.65,2.37);
+\coordinate (C) at (5.3,0); \coordinate (P) at (2.65,.76);
+\draw[very thick,teal] (A)--node[above left,teal] {$H$} (B);
+\draw[very thick,cool] (A)--node[below,cool] {$L$} (C);
+\draw[dashed,faint,thick] (B)--(C);
+\foreach \x/\y in {A/a,B/b,C/c}{
+\draw[thin,ink] (P)--node[pos=.48,fill=white,inner sep=1.5pt] {$\y$} (\x);
+\fill[ink] (\x) circle (2pt);}
+\fill[gold] (P) circle (2pt);
+\node[below=2pt,text=gold] at (P) {$P$};
+\node[above=3pt] at (B) {$B$ (output)};
+\node[below=3pt] at (A) {$A$ (first input)};
+\node[below=3pt] at (C) {$C$ (second input)};
+\draw[faint] (6.45,-.45)--(6.45,2.6);
+\begin{scope}[xshift=7.18cm]
+\coordinate (O) at (0,0); \coordinate (U) at (4,0); \coordinate (V) at (2.44,1.40);
+\coordinate (Q) at (1.25,.38);
+\draw[ink,thick] (O)--node[below] {$b$}(U)--node[above right] {$a$}(V)--node[above left] {$c$}(O);
+\draw[gold,thick,-{Latex[length=1.4mm]}] (O)--(Q);
+\draw[teal,thick,densely dashed] (U)--(Q)--(V);
+\foreach \p/\lab/\pos in {O/0/below,U/U/below,V/V/above,Q/q/below right}
+ {\fill[ink] (\p) circle (1.7pt);\node[\pos,inner sep=3pt] at (\p) {$\lab$};}
+\node[text=teal] at (2.35,2.27) {\footnotesize Change of radial weights};
+\end{scope}
+\end{tikzpicture}
+\caption{Two different geometries. Left, the tensor has two shared labels. A center $P$ is used to bound its logarithmic spectral value. Right, in an auxiliary Euclidean plane the side lengths encode the three radial coefficients. Moving from $0$ to $q$ replaces $b,c$ by the two dashed lengths and charges $\|q\|$ to the edge $BC$. The diagrams are schematic.}
+\label{ap:fig:shared}
+\end{figure}
+% ===== End figures/shared.tex =====
+
+\begin{lemma}\label{ap:lem:transfer}
+For every triple of terminals and every pair $q,q'$ in the plane,
+\[
+ \mathcal F(a,b(q),c(q))\le
+ \|q-q'\|s_A+\mathcal F(a,b(q'),c(q')) .
+\]
+\end{lemma}
+\begin{proof}
+The minimum along a segment is Lipschitz because the minimizing points
+can be chosen in a bounded hull. At a differentiability point on a
+nonconstant segment away from $U_0,V_0$, hold one minimizer $Q$ fixed.
+The resulting upper bound touches the minimum there and has the same
+derivative along the segment. Its planar gradient is
+\[
+ d(Q,B)\frac{q-U_0}{b(q)}+d(Q,C)\frac{q-V_0}{c(q)}.
+\]
+If $Q=B$ or $Q=C$ its norm is at most $s_A$. Otherwise let $\theta$
+be the angle at $Q$ between the rays towards $B,C$, and $\psi$ the
+angle between $q-U_0,q-V_0$. In every unit direction, first variation
+bounds the sum of the two cosines towards $B,C$, weighted by $b(q),c(q)$,
+by $a$, including when $Q=A$. Test along the weighted sum of these two
+unit rays in their Euclidean sector. This gives
+\[
+ b(q)^2+c(q)^2+2b(q)c(q)\cos\theta
+ \le a^2=b(q)^2+c(q)^2-2b(q)c(q)\cos\psi .
+\]
+For opposite rays the same inequality follows from $|b(q)-c(q)|\le a$.
+Thus $\cos\psi\le-\cos\theta$, so the squared norm of the gradient is
+at most the squared tangent distance between $\log_Q B$ and $\log_Q C$,
+hence at most $s_A^2$. Integration proves the claim.
+\end{proof}
+
+\subsection{A single center for all contractions}
+
+Take $z=(.97085,1.338959,.98936)$ and fix a minimizer $P$ for
+$\mathcal F(z_A,z_B,z_C)$ in the closed convex hull. This center is
+held fixed when the terminals in Lemma~\ref{ap:lem:transfer} change.
+Put $r_i=d(P,i)$. All $s_i,r_i$ are at most one, since each closed
+unit ball about a terminal is convex and contains the three terminals.
+Choose planar unit vectors $e_i$ with $\sum_i z_i e_i=0$, possible
+by the triangle inequalities on $z$. Write $t i=[P,i]_t$ and, for
+$\mathbf t\in[0,1]^3$, define
+\[
+ F(\mathbf t)=\tfrac12\sum_{i<j}\|t_i r_i e_i-t_j r_j e_j\|,
+ \qquad \comp(\mathbf t)=\delta(P,t_A A,t_B B,t_C C).
+\]
+We also write these functions with three scalar arguments. We claim
+\begin{equation}\label{ap:eq:station}
+ F(\mathbf t)\le\comp(\mathbf t),\qquad \comp(\one)=1 .
+\end{equation}
+
+When the radii are positive let $X_i$ be the unit tangent
+directions towards the terminals. By first variation at $P$,
+\[
+ \sum_i z_i\cos\angle(X_i,U)\le0
+                 \qquad\text{for every unit direction } U .
+\]
+The stationary comparison
+theorem~\cite[Theorem~2.2]{ACMV} applies in a spectral cone over an
+algebraically closed field to three such directions, with weights
+normalized to sum to one. For any nonnegative lengths, the rate at
+the root and the three tips is at least half the planar perimeter
+formed at those lengths on the balancing directions $e_i$.
+Use lengths $t_i r_i$ and then the tangent contraction inequality.
+
+If $r_i=0$ and $r_j,r_k>0$, first variation instead bounds the sum
+of the other two weighted cosines by $z_i$. The sector argument of
+Lemma~\ref{ap:lem:transfer} gives
+$\cos\angle(X_j,X_k)\le e_j\cdot e_k$. The tangent rate on the root
+and two tips equals half their perimeter~\cite[Lemma~4.1]{ACMV}, which
+gives the same lower bound. With at most one positive radius use the
+two-point formula. The last identity in~\eqref{ap:eq:station} follows by
+convex hull insertion.
+
+For use in the numerical bounds, fix a trial vector $\bar r>0$ and
+write $v_{ij}(r)=t_i r_i e_i-t_j r_j e_j$. Choose
+$d_{ij}>0$ with $d_{ij}\ge\|v_{ij}(\bar r)\|$. Then
+\begin{equation}\label{ap:eq:planar-support}
+ F(\mathbf t)\ge
+ \tfrac12\sum_{i<j}\frac{v_{ij}(r)\cdot v_{ij}(\bar r)}{d_{ij}},
+ \qquad e_i\cdot e_j=\frac{z_k^2-z_i^2-z_j^2}{2z_i z_j}
+       \quad(\{i,j,k\}=\{A,B,C\}).
+\end{equation}
+This bound is linear in $r$. It follows by projecting each edge onto
+a vector of norm at most one, so upward rounding of the trial lengths
+is valid for either sign of the dot product. The cosine identity
+follows by squaring $z_i e_i+z_j e_j=-z_k e_k$.
+
+\section{Polynomial multiplication at fixed positions}\label{ap:sec:comparison}
+
+To upper bound $\comp$ we use an auxiliary multiplication problem.
+Its output is at $P$ and its inputs are at a finite list $(Z_i)_{i\in I}$.
+In particular the original output terminal $B$ will now be an input.
+The positions remain fixed as we vary polynomial lengths and their
+fees. We give the details of the profile, exchange and filtration
+arguments of ACMV~\cite{ACMV}, since an identity based on dilating
+all the positions need not be available here. In this section and
+in the analysis of profiles and their derivatives, logarithms are
+natural and spectral values are unscaled.
+
+\subsection{Cuts and the limiting profile}
+
+Write $\D_I=\delta(P,(Z_i)_{i\in I})$, often simply $\D$, and abbreviate
+the logarithmic value on this list, including $P$, by $h_I$.
+If $\D>0$, direct sums add after applying $\exp(h_I/\D)$.
+In a direct sum at repeated positions the grouped space has extra
+mixed blocks. The tensor vanishes there, so local projections and
+inclusions preserve the direct sum rule. A sum of $k$ tensors on
+the same spaces therefore has value at most the largest summand
+value plus $\D\ln k$, by folding the blocks. We omit zero summands.
+When $\D=0$ all positions coincide.
+
+For positive integer lengths $m_i$ let $M_I(m)$ multiply the input
+polynomials of degrees strictly below $m_i$, returning the coefficients
+of their product. Its monomial support has input indices $j_i$ and
+output index $\sum_i j_i$. We use two elementary operations.
+\begin{itemize}
+\item If integer weights on local basis elements have nonnegative
+total weight on the support, retaining only terms of weight zero
+cannot increase the spectral value. Scale each basis element by the
+corresponding power of an indeterminate. For the $k$th tensor power,
+the resulting polynomial has degree $O(k)$ with the original weights
+fixed. Recover its constant term from $O(k)$ nonzero evaluations
+over the infinite field. Each evaluation is a local change of basis.
+The sum bound and division by $k$ give the claim in the limit.
+\item Suppose input indices add to the output index, allowing vector
+indices as well. Cut each input by a rational affine form $\ell_i$
+with common linear part, deleting ties. Give the inputs weights
+$|\ell_i(j_i)|$ and the output weight $-|\sum_i\ell_i(j_i)|$,
+clearing denominators. The latter depends only on the output.
+The surviving terms have all signs equal. Adding weights from several
+cuts matches all their signs simultaneously, yielding a direct sum
+because every factor, including the output, determines the sign pattern.
+\end{itemize}
+
+For $\D_I>0$ and $x>0$ coordinatewise, define
+\[
+ \Pi_I(x)=\lim_{n\to\infty}
+ \big(h_I(M_I(\lfloor nx\rfloor))-\D_I\ln n\big).
+\]
+To prove existence, take the supremum of
+$h_I(M_I(m))-\D_I\ln s$ over $s>0$ and integer lengths
+$1\le m_i\le sx_i$. The supremum bounds each term and is at most
+$\D_I\ln\sum_i x_i$ by evaluation and interpolation at $\sum_i m_i$
+distinct points. Conversely, for a competitor $(m,s)$ let
+$k=\lfloor n/s\rfloor$. Shorten the inputs to $km_i$ and cut them
+at $a m_i-1/2$ for $1\le a<k$. Matching the block indices leaves
+$k$ copies of $M_I(m)$, since shifting each input interval shifts
+the output by the sum of the shifts. This proves the required lower
+limit.
+
+The supremum shows monotonicity and
+$\Pi_I(c x)=\Pi_I(x)+\D_I\ln c$ for $c>0$. Sandwiching between
+scalar multiples gives continuity on positive vectors and the same
+limit for lengths satisfying $m/n\to x>0$. Define boundary values by
+decreasing limits at $x+\epsilon\one$, allowing $-\infty$.
+This gives upper semicontinuity and the corresponding upper limit
+bound even when some limiting widths vanish. Set $\Pi_I=0$ when
+$\D_I=0$, including the empty input list. For a singleton at distance
+$r>0$ the multiplication is an identity, so $\Pi_I(x)=r\ln x$.
+
+\subsection{Exchange of widths}
+
+\begin{lemma}[Exchange, {\cite[Lemma~3.2]{ACMV}}]\label{ap:lem:exchange}
+Let $I,J$ be disjoint lists of input labels, allowing coincident
+positions. For nonnegative width vectors $x,y$ on $I$ and $w$ on $J$,
+there exists $0\le z'\le x$ with $\sum_i z'_i\le\sum_j w_j$ such that
+\begin{equation}\label{ap:eq:exchange}
+ \Pi_I(x)+\Pi_{I,J}(y,w)
+ \le \Pi_{I,J}(x-z',w)+\Pi_I(y+z').
+\end{equation}
+\end{lemma}
+\begin{proof}
+The claim is immediate for empty $I$ or $J$.
+We first realize the same profile with homogeneous forms. Write
+$S_n(d)$ for multiplication of forms of degrees $d_i$ in $n+1$
+variables, with the input list understood. Index their monomials
+by the partial sums of the first $n$ exponents. These are weakly
+increasing integer vectors in $[0,d_i]^n$, and the representation
+preserves addition. For integers $k\ge n$ the cuts above give
+\begin{align*}
+ h_I(S_n(km))&\ge n h_I(M_I(m))+\D_I\ln\binom{k}{n},\\
+ h_I(S_n(d))&\le n h_I(M_I(d+n\one))-\D_I\ln(n!).
+\end{align*}
+For the first inequality, delete the last possible coordinate value
+$km_i$ and partition each coordinate into $k$ intervals of length $m_i$.
+Match the interval indices across inputs and retain the strictly
+increasing sequences of indices. Each sequence permits every choice
+inside its intervals and gives $n$ independent products.
+For the second inequality start with $n$ independent products on the
+right. Cut by all coordinate differences, forcing a common strict
+ordering. In each of the $n!$ orders, sort and subtract
+$(0,1,\ldots,n-1)$ at each input and the sum of the shifts at the
+output. This gives exactly the weakly increasing vectors for $S_n(d)$.
+
+Consequently for $d/n^3\to x>0$,
+\[
+ n^{-1}h_I(S_n(d))-\D_I c_n\longrightarrow \Pi_I(x),
+ \qquad c_n=3\ln n-n^{-1}\ln(n!).
+\]
+Indeed the upper bound follows from the univariate limit, including
+a one-sided bound at the boundary. For the lower bound set $k=n^2$
+and $m_i=\lfloor d_i/k\rfloor$. Multiplying by fixed monomials at
+the inputs and undoing their product at the output restricts the
+larger degrees to $km$. Now $m/n\to x$ and the remaining error is
+$\D_I n^{-1}\sum_{j=0}^{n-1}\ln(1-j/n^2)=o(1)$. At zero rate the
+limit is immediate.
+
+Take positive widths in~\eqref{ap:eq:exchange}, with degrees given by
+their products with $n^3$ rounded down. Use variable tuples $u,v$
+for the two products on the left, whose total degrees are $U,V$.
+Let $q$ be the total degree on $J$. At each common input replace the
+pair of forms $A_i(u),B_i(v)$ by $A_i(u-v)B_i(v)$, and supply the
+extra forms $C_j$ in variables $u$. After multiplication substitute
+$u+v$ for $u$ at the output and project to bidegree $(U,V)$.
+This restores the original common forms and selects exactly
+$\prod_j C_j(v)$ from the extra factors. The operations on input
+pairs are linear on their tensor products.
+
+Expand the transformed common inputs by bidegree before multiplying.
+If $k_i$ degrees pass from $u$ to $v$ at input $i$, the intermediate
+$v$-degree is $V-q+\sum_i k_i$ and the final substitution cannot lower
+it. Thus $\sum_i k_i\le q$ suffices. For each such choice the two
+products now have lists $I,J$ in $u$ and $I$ in $v$, with the indicated
+degrees transferred. The original product tensor is a sum of these
+local restrictions. The number of choices is polynomial in $n$ for
+fixed lists, so folding costs $O(\ln n)$. Divide by $n$, cancel
+$(\D_I+\D_{I,J})c_n$, and take a subsequence for a maximizing choice
+with $k_i/n^3\to z'_i$. The two upper limit bounds give
+\eqref{ap:eq:exchange}. Approximate boundary widths from above and
+take a convergent subsequence of transfers. Upper semicontinuity
+gives the same conclusion there.
+\end{proof}
+
+\subsection{The polynomial filtration}
+
+Suppress subscripts for a fixed full list of positive rate $\D$.
+Write $W=\exp(\Pi/\D)$, taking $\exp(-\infty)=0$.
+The following form of the filtration~\cite[(3.3)]{ACMV} allows
+unequal increments in every coordinate. Whenever
+$0=V_0<V_1<\cdots<V_m=w<b$ strictly coordinatewise,
+\begin{equation}\label{ap:filtration}
+ W(b)W(w)\ge
+ \sum_{j=1}^m W(V_j-V_{j-1})W(b+w-2V_j).
+\end{equation}
+To prove this, tensor the two products of lengths
+$n_i=\lfloor n b_i\rfloor$ and $c_i=\lfloor n w_i\rfloor$.
+For lengths $N\ge C$ filter the space of polynomials in $X,Y$
+of respective degrees below $N,C$ by order of vanishing on $Y=X$.
+For each $0\le k<C$ and $0\le d<N+C-1-2k$ choose one decomposition
+$d=p+q$ with $0\le p<N-k$, $0\le q<C-k$, and use the basis element
+$X^pY^q(Y-X)^k$. Its leading term under $Y=X+Z$ is $X^d Z^k$.
+These terms are distinct and the count is $NC$, proving the basis
+claim. Use this construction on each input and on the output of
+lengths $1+\sum_i(n_i-1)$ and $1+\sum_i(c_i-1)$.
+
+Give input elements weight $-k$ and output elements weight $k$.
+Vanishing orders add under multiplication, so the total weights on
+the support are nonnegative. Weight zero retains multiplication of
+the leading terms, adding $k$ and $d$ separately. At output grade
+$\sum_i k_i$ the available length in $d$ is
+$1+\sum_i(n_i+c_i-2-2k_i)$, enough for the product.
+Cut grades at $\lfloor n(V_j)_i\rfloor-1/2$ to match intervals across
+inputs. Within an interval shorten all $d$-lengths at each input to
+their minimum there. Shifting the grade intervals to start at zero
+now leaves two independent products in every block. Their lengths
+divided by $n$ tend to $V_j-V_{j-1}$ and $b+w-2V_j$. The direct sum
+rule, after normalizing by $n^2$ in the exponentiated values, proves
+\eqref{ap:filtration}.
+
+\subsection{Concavity with some widths fixed}
+
+\begin{lemma}\label{ap:lem:ordered-profile}
+Fix widths $z'$ on a complementary list $J$. If $\D_I>0$, then
+$\exp(\Pi_{I,J}(y,z')/\D_I)$ is concave on each segment of $y$
+whose endpoints are coordinatewise ordered. In particular, with a
+single varying width at distance $r_i>0$ from the output,
+\[
+                L(s)=\exp(\Pi(s,z')/r_i)
+\]
+is concave on the nonnegative line. For the full list of positive
+rate, $W$ is jointly concave and so is $\Pi$.
+\end{lemma}
+\begin{proof}
+Start with positive fixed widths and put $\D=\D_{I,J}$.
+For a positive vector $v$ on $I$ set
+$A(r)=\Pi_{I,J}(r v,z')-\D_I\ln r$.
+Exchange the shorter vector $s v$ against the longer $(r v,z')$.
+The amount transferred is at most $\sum_j z'_j$, so the new shorter
+vector is bounded by $(r+C)v$ with $C=\sum_j z'_j/\min_i v_i$.
+Monotonicity and scaling yield
+\[
+ A(r)\le A(s)+\D_I\ln(1+C/r).
+\]
+Fixing $r$ bounds the infimum over $s$ from below, and taking that
+infimum proves $A(r)\to\inf A$ as $r\to\infty$. In particular, for
+$\alpha=\D_I/\D$ and positive $h,\lambda$,
+\[
+ \lim_{\tau\downarrow0}
+ \frac{W(hv/m,\tau\lambda z')}{W(hv,\tau z')}
+       =m^{-\alpha}\lambda^{1-\alpha}.
+\]
+Indeed $\Pi_{I,J}(a v,b z')=\D_I\ln a+
+(\D-\D_I)\ln b+A(a/b)$. When $J$ is empty the ratio follows
+directly from homogeneity.
+
+Use~\eqref{ap:filtration} at $b=(y,z')$ with $0<hv<y$ and increments
+$(hv/m,\tau\lambda_j z')$. Let
+\[
+ L(y)=W(y,z')^{1/\alpha},\qquad
+ L_j=L(y+h(1-2j/m)v),\qquad
+ \lambda_j=L_j\big/\sum_k L_k .
+\]
+Divide by $W(hv,\tau z')$ and let $\tau\downarrow0$ with $m$ fixed.
+We obtain
+\[
+ L(y)^\alpha\ge m^{-\alpha}\sum_j\lambda_j^{1-\alpha}L_j^\alpha
+             =\left(m^{-1}\sum_j L_j\right)^\alpha .
+\]
+Taking roots and passing to the integral gives the centered mean
+inequality along the line. Subtract any chord on a segment in this
+line. A negative minimum of the difference would be interior and,
+by continuity and the mean inequality, would persist on a neighborhood
+of each minimizing point. Its set would be both open and closed on
+the segment, contradicting the endpoint values. Continuity allows
+some components of $v$ to vanish. Approximation from above gives the
+boundary result, including zero fixed widths.
+
+For $J$ empty, $W$ is homogeneous of degree one. Given positive
+vectors $x,y$, choose $k$ with $x<ky$. Apply ordered concavity to
+$x,ky$ with weights $k/(1+k),1/(1+k)$ to get
+$W(x+y)\ge W(x)+W(y)$. This and homogeneity give joint concavity.
+Taking decreasing limits and using the increasing concave logarithm
+proves the rest.
+\end{proof}
+
+\subsection{Optimal widths and the cost of a contraction}
+
+For positive fees $f$ define the pressure and the payments by
+\[
+ \ql_I(f)=\D_I+\max_{x\ge0}\{\Pi_I(x)-f\cdot x\},
+ \qquad p_i=f_i u_i
+\]
+where $u$ is an optimizer. For $\D_I>0$, optimization along a ray
+forces $f\cdot u=\D_I$. The slice is compact and the profile upper
+semicontinuous, so a maximum exists. At zero rate the optimizer is
+zero. Multiplying all fees by $c>0$ divides the optimizing widths by
+$c$ and preserves payments.
+
+If two optimizers in Lemma~\ref{ap:lem:exchange} have the same fees on
+$I$, both returned vectors also optimize, since the combined payment
+does not change. In particular the payments of a full optimizer on
+any subset sum to at most the rate of that subset including the output,
+by comparing the subset vector with $y+z'$ in~\eqref{ap:eq:exchange}.
+For any input $i$ write $r_i=d(P,Z_i)$ and
+$g_i=\D_I-\D_{I\setminus\{i\}}$ for its deletion loss. Applying the
+subset bound to the singleton and its complement gives
+\begin{equation}\label{ap:eq:payment-bounds}
+             g_i\le p_i\le r_i,\qquad \sum_i p_i=\D_I .
+\end{equation}
+
+\begin{lemma}[Forward comparison]\label{ap:lem:forward}
+If $u$ optimizes at fees $f>0$ and $c=\min_i f_i$, then
+\[
+ \delta\big(P,([P,Z_i]_{c/f_i})_{i\in I}\big)\le c\sum_i u_i .
+\]
+\end{lemma}
+\begin{proof}
+Append a new input at $[P,Z_i]_\lambda$ with fee $\lambda f_i$.
+The diagonal rate is unchanged by hull insertion. For fixed positive
+widths the new profile minus fees times widths is convex in $\lambda$
+on $[0,1]$, since the finite-length values are convex and the
+centering is constant. At $\lambda=0$ the added factor is grouped
+with the output. Its coefficient array can be supplied by a local
+linear map on the old output, and fixing the added polynomial to one
+recovers the old multiplication. At $\lambda=1$ the two input lengths
+at $Z_i$ merge. In fact multiplication of lengths $m,n$ linearizes
+to a surjection onto length $m+n-1$, with a linear right inverse
+obtained by factoring each monomial. Hence the limiting widths add,
+as do the payments. This merging identity extends to zero widths
+by decreasing limits.
+
+Both endpoint objectives are thus bounded by the original maximum,
+and convexity gives the same bound throughout. Decreasing limits
+extend this bound to boundary widths. Conversely, for positive old
+widths fixing the new input to one and then decreasing its width to
+zero gives at least the original profile, since the two centerings
+agree. Decreasing the old widths to any boundary values gives the
+same conclusion there. Thus the old optimizer extends by zero.
+
+Insert all the contracted positions by this procedure at fee $c$.
+Exchange an optimum $x$ on the new positions alone against the
+combined optimum $(0,u)$. The returned shorter vector $z'\le x$
+is optimal and satisfies $\sum z'_i\le\sum u_i$. Since all shorter
+fees equal $c$, its payment is the diagonal rate on the left of the
+claim, proving the bound.
+\end{proof}
+
+\subsection{Changing one fee}
+
+\begin{lemma}[Pivot comparison]\label{ap:lem:pivot}
+Hold the other fees fixed and take two fees $0<b_0<b_1$ on input $i$.
+Optimizers $(x_0,u_0)$ and $(x_1,u_1)$, with the distinguished width
+last, can be chosen with $x_0\le x_1$ and $u_0\ge u_1$. If $g_i>0$
+then $u_1>0$ and
+\begin{equation}\label{ap:eq:pivot}
+                 g_i(1/u_1-1/u_0)\le b_1-b_0 .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Starting with the expensive list, append a cheaper copy of the same
+input. By merging, the expensive copy must have zero width in every
+optimum of the enlarged problem. Thus a cheap optimum gives an
+enlarged optimum $(x_0,0,u_0)$. Exchange with an expensive optimum
+$(\widehat x_1,u_1)$. The whole $u_1$ must transfer, so $u_1\le u_0$
+and the returned expensive optimum has all other coordinates at least
+$x_0$. This step does not require a positive deletion loss.
+
+Assume now that $g_i>0$. Positivity of both pivot widths follows
+from~\eqref{ap:eq:payment-bounds}. Let $\D_0$ be the rate with $i$
+removed. If $\D_0=0$ the pivot pays the entire rate and equality
+holds in~\eqref{ap:eq:pivot}. Otherwise let $a'$ denote the other fees.
+On the segment connecting the chosen optimizers the function
+\[
+ \Pi(x,u)-a'\cdot x-g_i\ln u
+ =\D_0\ln\!\left(u\exp\big(\Pi(x/u,1)/\D_0\big)\right)-a'\cdot x
+\]
+is concave. Indeed $x_0/u_0\le x_1/u_1$ and the ratios interpolate
+with weights proportional to the contributions to $u$. Apply
+Lemma~\ref{ap:lem:ordered-profile} to those ratios, multiply by $u$
+and take the logarithm. If $u_0>u_1$, optimality at either endpoint
+$j$ bounds the increment of this function from that endpoint by
+$b_j(u-u_j)-g_i\ln(u/u_j)$. Concavity and the two endpoint limits
+put its chord slope in $u$ between $b_0-g_i/u_0$ and $b_1-g_i/u_1$.
+This proves~\eqref{ap:eq:pivot}, which is immediate for equal widths.
+\end{proof}
+
+\subsection{Submodularity of the profile}
+
+Write $\ql=\ql_I$ and $\Pi=\Pi_I$. The pressure is finite and convex
+as a function of positive fees. The negative of any optimizer is a
+subgradient. Along a coordinate line the pressure is locally Lipschitz
+and at a differentiability point every optimizer has that coordinate
+equal to minus the derivative. Compare two such lines with one other
+fee high and low. Lemma~\ref{ap:lem:pivot} shows that the derivative on
+the high-fee line is weakly smaller wherever both derivatives exist.
+Integrating and telescoping these decreasing differences gives, with
+coordinatewise extrema,
+\[
+ \ql(f\wedge h)+\ql(f\vee h)\le\ql(f)+\ql(h).
+\]
+Joint concavity gives the dual identity
+\[
+             \Pi(x)=\inf_{f>0}\{\ql(f)-\D+f\cdot x\}.
+\]
+The right side bounds $\Pi$ from above. At an interior point a
+supporting slope of $\Pi$ exists and is nonnegative by monotonicity.
+Adding $\epsilon\one$ gives positive fees and an error at most
+$\epsilon\sum x_i$ since all competing widths are nonnegative.
+Monotonicity of the infimum and decreasing limits prove the boundary
+case. Use fees $f\vee h$ at $x\wedge y$ and $f\wedge h$ at $x\vee y$.
+Their linear terms sum to at most $f\cdot x+h\cdot y$.
+Applying the pressure inequality and taking separate infima yields
+\begin{equation}\label{ap:submod}
+       \Pi(x\wedge y)+\Pi(x\vee y)\le\Pi(x)+\Pi(y).
+\end{equation}
+
+For the application to inputs $A,B,C$ with output $P$ we have
+$\D=\comp(\one)=1$, and the singleton rates are the original $r_i$.
+For $\{i,j,k\}=\{A,B,C\}$ the perimeter bound and the triangle
+inequality give $g_i\ge1-r_j-r_k$. Combining
+\eqref{ap:eq:station} with Lemma~\ref{ap:lem:forward}, we have for every
+optimizer $u$ at fees $f>0$, with $c=\min_i f_i$,
+\[
+        F((c/f_i)_i)\le\comp((c/f_i)_i)\le c\sum_i u_i .
+\]
+This is the comparison we will use at several different fee vectors.
+% ===== End parts/spectral.tex =====
+
+
+% ===== parts/curvature.tex =====
+\section{Curvature at two fee vectors}\label{ap:sec:curvature}
+A first derivative at the original fees gives only local information. We apply the filtration with a subdivision whose direction varies between its endpoints. This introduces the Hessian at a second fee vector. Section~\ref{ap:sec:growth} gives the integrated consequence needed for the algorithm.
+
+We prove the next two results for a finite fixed list with $\D>0$ and all $g_i>0$. Denote an optimizing width vector at positive fees $f$ by $x(f)$. The pressure $\ql$ from Section~\ref{ap:sec:comparison} has $-x(f)$ as a subgradient. We first justify working with derivatives at almost all fees and taking limits at the specified fees.
+
+\para{The optimum is unique and locally Lipschitz}
+Vary just $f_i$ along a coordinate line. At each differentiability point of the convex restriction of $\ql$, all optimizers have the same $i$th width. At two such fees $a<b$ let these widths be $u_a,u_b$. Convexity and the pivot comparison, after normalizing by $b$, give
+\[
+    0\le u_a-u_b\le (b-a)u_a u_b/g_i\le (b-a)\D^2/(abg_i).
+\]
+The derivative extends locally Lipschitz continuously along the line. Local absolute continuity identifies the extension as the derivative everywhere. Applying this on each line parallel to each coordinate axis determines every width uniquely. Thus $\nabla\ql=-x$.
+
+When $a$ rises to $b$, all other widths weakly increase by exchange. Their total payment gain $au_a-bu_b$ is at most $a(u_a-u_b)$. This bounds all width changes along each coordinate line uniformly on compact positive boxes. Changing coordinates successively gives local Lipschitz continuity of $x$.
+
+\para{A lower bound on curvature}
+By Rademacher's theorem the locally Lipschitz gradient is differentiable almost everywhere. The weak mixed derivatives agree by commutation of distributional derivatives. On a full-measure set $\mathcal E$, the gradient is differentiable with symmetric derivative $M_f=\ql''(f)$. Homogeneity gives $x(cf)=x(f)/c$, so $M_f f=x(f)$. Exchange makes off-diagonal entries nonpositive. Hence $\operatorname{diag}(f) M_f\operatorname{diag}(f)$ has row sums $p_i=f_ix_i$ and equals the payment diagonal plus a graph Laplacian. In positive semidefinite order,
+\begin{equation}
+ M_f\succeq\operatorname{diag}(p_i/f_i^2)\succeq\operatorname{diag}(g_i/f_i^2),
+ \qquad M_f^{-1}\preceq\operatorname{diag}(f_i^2/p_i).\label{ap:lap}
+\end{equation}
+On any such box the pressure is strongly convex with some modulus $c>0$. Indeed its Lipschitz gradient has weak derivatives equal to the almost-everywhere derivatives. Smooth $\ql-c\|f\|^2/2$ by convolution on smaller boxes and pass convexity to the limit.
+
+\para{Local duality}
+In particular $\|x(k)-x(f)\|\ge c\|k-f\|$. The image contains a neighborhood of $b=x(f)$ for every interior $f$. On the boundary of a ball of radius $r$ about $f$ inside the box, $\ql(k)+k\cdot y$ exceeds its value at $f$ whenever $\|y-b\|<cr/2$. Its interior minimizer gives a Lipschitz local inverse $k(y)$ to $x$. Comparing supporting slopes gives
+\[
+ k(y')\cdot(y'-y)\le\Pi(y')-\Pi(y)\le k(y)\cdot(y'-y).
+\]
+Thus $\nabla\Pi=k$. At $f\in\mathcal E$, substituting $k=k(y)$ in $y-b=-M_f(k-f)+o(\|k-f\|)$ gives $\Pi''(b)=-M_f^{-1}$. Integration gives second-order Taylor expansions at $b$ for both $\Pi$ and $W$.
+
+\subsection{A curved choice of polynomial lengths}\label{ap:sec:two}
+\begin{thm}[Two-point curvature]\label{ap:thm:curv}For any $f,h\in\mathcal E$, put $b=x(f)$ and $v=x(h)$. Then
+\begin{equation}
+ \boxed{\quad v^{\mathsf T}M_f^{-1}v\ \ge\ f^{\mathsf T}M_h f.\quad}\label{ap:curvature}
+\end{equation}
+Equivalently,
+\begin{equation}
+ (v-b)^{\mathsf T}M_f^{-1}(v-b)\ge(h-f)^{\mathsf T}M_h(h-f).\label{ap:curvediff}
+\end{equation}
+\end{thm}
+\begin{proof}
+The equivalence follows from $M_f f=b$, $M_h h=v$ and $f\cdot b=h\cdot v=\D$. The inequality relates the inverse Hessian at one optimizer to the Hessian at a different optimizer.
+
+\para{Curved subdivisions}
+For an arbitrary vector $q$ and small $\epsilon>0$, define
+\[
+ V(s)=\epsilon s v+\epsilon^2s(1-s)q,\qquad 0\le s\le1.
+\]
+All widths are positive. Hence $V'(s)>0$ coordinatewise and $w=V(1)=\epsilon v<b$ for small enough $\epsilon$. Apply \eqref{ap:filtration} with cuts $V_j=V(j/m)$. Divide by $\epsilon$, use degree-one homogeneity of $W$, and let $m\to\infty$. The scaled increments are interval averages of the velocity divided by $\epsilon$. Continuity gives, with $z'=1-2s$,
+\begin{equation}
+ W(b)W(v)\ge\int_0^1 W(v+\epsilon z'q)
+ W(b+\epsilon z'v-2\epsilon^2 s(1-s)q)\,ds.\label{ap:riemann}
+\end{equation}
+All these operations use fixed positions. The second-order change in the increments is what introduces information about the optimizer at $h$.
+
+\para{The quadratic term}
+By Section~\ref{ap:sec:curvature},
+\[
+ \frac{\D\nabla W(b)}{W(b)}=f,\qquad
+ -\frac{\D W''(b)}{W(b)}=R_b:=M_f^{-1}-ff^{\mathsf T}/\D .
+\]
+Define $R_v$ analogously at $h$. The two factors on the right of~\eqref{ap:riemann}, divided by their initial values, have expansions
+\begin{align*}
+ 1&+\frac{\epsilon z'}{\D}\,h\cdot q
+     -\frac{\epsilon^2(z')^2}{2\D}q^{\mathsf T}R_vq+o(\epsilon^2),\\
+ 1&+\frac{\epsilon z'}{\D}\,f\cdot v
+   -\frac{2\epsilon^2 s(1-s)}{\D}f\cdot q
+   -\frac{\epsilon^2(z')^2}{2\D}v^{\mathsf T}R_bv+o(\epsilon^2).
+\end{align*}
+Multiplying them contributes the mixed term $\epsilon^2(z')^2(h\cdot q)(f\cdot v)/\D^2$. The $o(\epsilon^2)$ remainders are uniform over $s$ since the displacements are uniformly $O(\epsilon)$. The mean of $z'$ is zero, and the means of $(z')^2$ and $2s(1-s)$ are both $1/3$. Divide the left side minus the right side by $W(b)W(v)\epsilon^2/(6\D)$ and pass to the limit. This gives
+\[
+ 0\le v^{\mathsf T}R_b v+q^{\mathsf T}R_vq+
+      2q^{\mathsf T}\bigl(f-h(f\cdot v)/\D\bigr).
+\]
+Since $R_v M_h f=f-h(f\cdot v)/\D$, choosing $q=-M_h f$ gives
+\[
+ v^{\mathsf T}M_f^{-1}v-(f\cdot v)^2/\D\ge
+ f^{\mathsf T}M_h f-(f\cdot v)^2/\D.
+\]
+Cancellation proves \eqref{ap:curvature}.\end{proof}
+
+\subsection{Growth of a payment drop}\label{ap:sec:growth}
+Fix any $f>0$ on a list of at least two inputs. Multiply the fee on $j$ alone by $1+s$ to obtain $f(s)$. Put $p=p_j(f)$ and $m=\min_{i\ne j}p_i(f)$. Define
+\[
+ e_s=p-p_j(f(s)),\qquad R(s)=\frac{1+s}{s^2}e_s,\qquad s>0.
+\]
+By exchange and the constant payment sum, $e_s$ is nonnegative and nondecreasing.
+
+\begin{lemma}[Payment growth]\label{ap:lem:growth}For every $0<a<b$,
+\begin{equation}
+ \boxed{\quad R(a)\ge\frac{R(b)}{1+C(a,b) R(b)},\qquad
+ C(a,b)=\frac{b-a}{m}+\frac1p\left(\frac1{1+a}-\frac1{1+b}\right).\quad}\label{ap:growth}
+\end{equation}
+\end{lemma}
+In particular any positive initial interval of constant payment forces constant payment at all larger fees. A small initial drop also constrains the entire subsequent trajectory.
+
+\begin{proof}
+First fix $f\in\mathcal E$ such that $f(s)\in\mathcal E$ for almost every $s>0$. This holds for almost every $f$ by Fubini, since each fixed scaling is nonsingular. The non-$j$ payment gains are nonnegative with sum $e_s$, and $f_j(x_j(f(s))-x_j(f))=-(sp+e_s)/(1+s)$. Apply \eqref{ap:curvediff} and then \eqref{ap:lap} at the baseline to get
+\[
+ s^2 f_j^2(M_{f(s)})_{jj}\le
+ \frac{(sp+e_s)^2}{p(1+s)^2}+\frac{e_s^2}{m}.
+\]
+Differentiating $(1+s)f_jx_j(f(s))=p-e_s$ gives $(1+s)^2 f_j^2 (M_{f(s)})_{jj}=p-e_s+(1+s)e'_s$. Substitution and cancellation yield
+\[
+ (1+s)e'_s\le (1+2/s)e_s+
+        \left(\frac1p+\frac{(1+s)^2}{m}\right)\frac{e_s^2}{s^2}.
+\]
+The linear term cancels on differentiating $R$. Thus
+\[
+ R'(s)\le\left(\frac1m+\frac1{p(1+s)^2}\right)R(s)^2
+\]
+almost everywhere on every compact interval in $(0,\infty)$.
+
+\para{Zero drops and exceptional fee vectors}
+The function $R$ is locally Lipschitz on this interval. Integrate the lower bound for the derivative of $1/(R+\delta)$ with $\delta>0$. This gives
+\[
+ R(a)+\delta\ge\frac{R(b)+\delta}{1+C(a,b)(R(b)+\delta)}.
+\]
+Let $\delta$ decrease to zero. Finally approximate any baseline by those in the full-measure set. Section~\ref{ap:sec:curvature} gives continuity of the payments, with $m,p>0$. This proves \eqref{ap:growth} at every baseline for every pair of positive increases, including pairs selected by the payments themselves.\end{proof}
+% ===== End parts/curvature.tex =====
+
+
+% ===== parts/payment.tex =====
+\section{From payments to diagonal rates}\label{ap:sec:deficit}
+Return to the three input positions $A,B,C$ of the auxiliary polynomial multiplication with output at $P$. Here $\D=1$. The payment $p_B$ is at most the singleton rate $r_B$. Its shortfall $r_B-p_B$ is the \emph{payment deficit}.
+
+\begin{lemma}[Propagation of the deficit]\label{ap:lem:propagate}
+Let $u,v$ optimize at fees $f,h$ with $f_B=h_B>0$. If $\rho\ge1$ satisfies $v_j\le\rho u_j$ for $j=A,C$, then
+\begin{equation}
+           \boxed{\quad r_B-h_Bv_B\le\rho(r_B-f_Bu_B).\quad} \label{ap:deficit}
+\end{equation}
+\end{lemma}
+\begin{proof}This is immediate when $r_B=0$ or $v_B/\rho\ge u_B$. Otherwise put $s=v_B/\rho<u_B$, keep the other coordinates equal to $u_{-B}$ and put $L(a)=\exp(\Pi(a,u_{-B})/r_B)$, with $a$ in slot $B$. This is concave by Lemma~\ref{ap:lem:ordered-profile}. The profile at $(s,u_{-B})$ is finite since this vector dominates $v/\rho$. Optimality of $u$ makes $f_B L(u_B)/r_B$ a supporting slope of $L$ there at $u_B$, by the one-sided derivative rule. Thus
+\[
+ 0<L(s)\le L(u_B)(1-f_B(u_B-s)/r_B),\qquad
+                 L'_+(s)\ge f_B L(u_B)/r_B .
+\]
+By \eqref{ap:submod}, increasing coordinate $B$ by $\epsilon>0$ at $(s,u_{-B})$ increases $\Pi$ by at most the corresponding increase at $v/\rho$. The latter is at most $\rho h_B\epsilon$ by optimality and homogeneity. Consequently
+\[
+ \rho h_B\ge r_B L'_+(s)/L(s)
+          \ge f_Br_B/(r_B-f_B(u_B-s)).
+\]
+Rearranging gives \eqref{ap:deficit}. \end{proof}
+
+\para{A common reduction of the other two fees}
+Take the compatible optimizers of Lemma~\ref{ap:lem:pivot}. Once all deletion losses are positive the optimizers are unique by Section~\ref{ap:sec:curvature}. Divide the fees on $A,C$ by $T\ge1$ and leave the fee on $B$ fixed. Equivalently, raise the fee on $B$ by a factor $T$ and then divide every fee by $T$. This last scaling multiplies all optimizing widths by $T$ and leaves payments unchanged. By exchange, both other payments increase weakly. Write $d=r_B-p_B$ before the change and $\Delta$ for the drop in $p_B$. Each of the other payments increases by at most $\Delta$.
+
+Write $w_A,w_C$ for these gains. Then $w_A+w_C=\Delta$. In particular if $p_A,p_C>0$, we obtain
+\begin{equation}
+ d+\Delta\le T d \max\left\{1+\frac{w_A}{p_A},1+\frac{w_C}{p_C}\right\}.\label{ap:prop}
+\end{equation}
+The immediate scalar bound replaces the maximum by $1+\Delta/\min(p_A,p_C)$ and uses a uniform upper bound on $d/\min(p_A,p_C)$. We will also use the information in the identity of the maximizing input and the fraction of the payment it actually receives.
+
+\subsection{Reference fees and the simultaneous response}\label{ap:sec:response}
+Set $g_0=.038$, $c_*=.00291$, $h_0=.0355$, $\zeta=.1965$ and $t=1-\zeta$. Here $\zeta$ denotes a contraction parameter, independent of the earlier root of unity. At the reference fees $(1,t,1)$ write $p_A,p_B,p_C$ for payments. Put $F_*=F(t,1,t)$. By stationarity and forward comparison,
+\[
+ F_*\le t+\zeta p_B,\qquad
+ 0\le d=r_B-p_B\le U:=r_B+(t-F_*)/\zeta .
+\]
+First test the following three expressions. If any is positive we use the corresponding single transfer in Section~\ref{ap:sec:transfer}.
+\[
+ g_0-1+r_B+r_C,\qquad g_0-1+r_A+r_B,\qquad U-c_* .
+\]
+Also dispose of $u'=r_A+r_C\ge .962$. The planar cosines on $AB,BC$ are at most $-.65$, and that on $AC$ is nonpositive. Project the first two edges onto their respective non-$B$ directions. The last edge has length at least $.7u'$. Thus $1\ge F(\one)\ge .85u'+.65r_B$. Direct evaluation of~\eqref{ap:eq:format} via $P$ costs at most $Xu'+Yr_B\le 1.248u'+1.68(1-.85u')/.65<1.672$ before the suffix. The bound decreases with $u^{\prime}$ and is below the budget even after adding $u-\ell$. Otherwise $g_B\ge1-u'\ge g_0$ as well. Hence all $p_i\ge g_i\ge g_0$, and $d\le c_*$. Define $\alpha=d/\min(p_A,p_C)$.
+
+\para{Simultaneous response}
+For any selected $0<y<1$ set $T_y=1/[t(1-y)]$. Divide both non-$B$ fees by $T=T_y$, keeping $B$'s fee fixed. Denote the two gains by $w_A,w_C$ and the new deficit by $d_y$. By~\eqref{ap:prop},
+\[
+ w_A,w_C\ge0,\quad \Delta=w_A+w_C=d_y-d,\qquad
+ \frac{d_y}T\le d\max_{i=A,C}(1+w_i/p_i)\le d+\alpha\Delta.
+\]
+The minimum fee is $1/T$, and $(1/T)/t=1-y$. By Lemma~\ref{ap:lem:forward},
+\[
+  \comp(1,1-y,1)\le 1-y(p_B-\Delta)
+            =1-yr_B+y d_y.
+\]
+The estimate $d_y/T\le d+h(d_y-d)$ gives $(1-Th)d_y\le T(1-h)d$. Consequently, whenever $d_y/T\le d+h\Delta$ and $Th<1$, we have
+\begin{equation}
+ \comp(1,1-y,1)\le1-yr_B+y\theta_y d,\qquad
+ \theta_y=T\,\frac{1-h}{1-Th}. \label{ap:good}
+\end{equation}
+
+\para{Large initial ratio}
+If $\alpha\ge h_0$, use \eqref{ap:good} with $h=.077\ge c_*/g_0$ at all scales in this case. Choose the smaller payer $i$ between $A,C$. Thus $p_i\le d/h_0$. Lower only its reference fee to $1-s$, where $s=h_0\zeta/(t+\zeta c_*/g_0)<\zeta$. Put $F_i^-(s)=F(t,1,t)$ with argument $i$ increased to $t/(1-s)$. The payment on $B$ cannot rise. The new width at $i$ is at most $p_i/(1-s p_i/g_0)$ by~\eqref{ap:eq:pivot}, since $s p_i<g_0$. Multiplying the sum of widths by $t$ charges the total payment at rate $t$, plus $\zeta$ times the payment on $B$ and $ts$ times the new width at $i$. Consequently
+\[
+ F_i^-(s)\le t+\zeta(r_B-d)+\frac{ts\,p_i}{1-s p_i/g_0}
+ \le t+\zeta(r_B-d)+\frac{ts\,d}{h_0-s c_*/g_0}=t+\zeta r_B .
+\]
+
+\para{Small initial ratio}
+Suppose $\alpha\le h_0$. For each selected scale put $\lambda_y=0$ when $\Delta=0$, and otherwise set
+\[
+       \lambda_y=\max\{0,(d_y/T_y-d)/\Delta\}\le\alpha .
+\]
+An upper bound $h$ on $\lambda_y$ gives \eqref{ap:good} for $T_y h<1$. When $d=0$ all deficits vanish. Section~\ref{ap:sec:choose} uses two nested sets of scales, taking the maximum response in each set.
+% ===== End parts/payment.tex =====
+
+
+% ===== parts/trajectory.tex =====
+\section{The two gains across scales}\label{ap:sec:raise}
+The parameter $y$ changes the fee on $B$ relative to the other two. We first use this path to choose a terminal. We then vary a different fee, starting at the original reference, and apply the growth lemma along that second path. All the comparisons constrain the same $d$ and the same radii.
+
+Return to the reference of Section~\ref{ap:sec:response} with $\alpha\le h_0$. Fix $h_0/2<l\le\lambda_y\le h\le h_0$ at a selected target. Here $d,\Delta>0$. Put $x=\Delta/d$ and suppress the scale subscripts on the gains. If $y_-\le y\le y_+$ and $t(1-y_+)>h$, then
+\[
+ \mathsf{x}(y_-,l)\le x\le \mathsf{x}(y_+,h),\qquad
+ \mathsf{x}(y,k)=\frac{1-t(1-y)}{t(1-y)-k}.
+\]
+Indeed $1+\lambda_y x=t(1-y)(1+x)$. Choose $i$ maximizing $w_i/p_i$ among $A,C$ and let $j$ be the other one. The lower bound $\lambda_y\ge l$ and~\eqref{ap:prop} imply $w_i\ge lx p_i$. This and $w_i\le dx$ give $p_i\le d/l$. Since $p_j,p_i\ge d/h_0$, subtracting $w_i$ from $dx$ gives
+\[
+ \frac{w_i}{p_i}\ge lx,\quad \frac d{h_0}\le p_i\le\frac d l,\quad
+ w_j\le(1-l/h_0)\Delta,\quad \frac{w_j}{p_j}\le(h_0-l)x .
+\]
+Define the slack $Z_0=d/l-p_i\ge0$. Raise fee $j$ from $1$ to $1+s$ at the reference. Use $p_i(s),p_j(s),d_s$ for the resulting payments and deficit. Write $e_s=p_j-p_j(s)$ and $q_s=d-d_s$. Exchange gives $0\le q_s\le e_s$ and $p_i(s)=p_i+e_s-q_s$.
+
+\para{How long does the same width control the comparison?}
+The ratios of the two target widths to the perturbed widths are
+\[
+ T\frac{p_i+w_i}{p_i(s)},\qquad T(1+s)\frac{p_j+w_j}{p_j(s)} .
+\]
+By exchange $p_j(s)\le p_j$. The second is at least $T>1$. The first starts strictly larger. We claim it remains larger for
+\begin{equation}
+ 0\le s<\tau(l,x):=\frac{(2l-h_0)x}{1+(h_0-l)x}.\label{ap:until}
+\end{equation}
+Otherwise by continuity there is a tie in this interval. Apply \eqref{ap:deficit} from the perturbed reference to the target. At a tie, multiply the bound using each ratio by its perturbed payment and sum. Since $d_y/T\ge d(1+lx)$,
+\[
+ (1+lx)(p_i(s)+p_j(s))\le
+ (d_s/d)\,[p_i+p_j+\Delta+s(p_j+w_j)] .
+\]
+Here $d_s>0$ because $d_y>0$ and both width ratios are finite. Also $p_i(s)+p_j(s)=1-r_B+d_s\ge(d_s/d)(p_i+p_j)$. Thus
+\[
+ s(p_j+w_j)\ge lx(p_i+p_j)-\Delta\ge(2l-h_0)xp_j,
+\]
+where the last step uses $p_i,p_j\ge d/h_0$. This contradicts \eqref{ap:until}.
+
+\para{Charging the payment drop to the slack}
+The first ratio now gives $(1+lx)(p_i+e_s-q_s)\le(1-q_s/d)(p_i+w_i)$. As $(p_i+w_i)/d\ge 1+lx$ and $w_i\le dx$, we obtain
+\begin{equation}
+    (1+lx)e_s\le w_i-lx p_i\le lx Z_0
+    \qquad(0\le s<\tau(l,x)).\label{ap:slack}
+\end{equation}
+
+\subsection{Two trajectories and the choice of fee}\label{ap:sec:dichotomy}
+For $v>0$ let $F_j(v)$ be $F(t,1,t)$ with argument $j$ reduced to $t/(1+v)$. Define
+\[
+ K_v=\frac{tv}{\zeta(1+v)},\qquad U_v=\frac{t+\zeta r_B-F_j(v)}{\zeta}.
+\]
+The $B$-fee is still $t$. At the changed fee the sum of widths, multiplied by $t$, is $t+\zeta(r_B-d_v)-tv p_j(v)/(1+v)$. Also $p_j=1-r_B+d-d/l+Z_0$. Forward comparison and $q_v\le e_v$ give, for every $v>0$,
+\begin{align}
+ U_v&\ge d_v+K_v p_j(v)\notag\\
+    &\ge d+K_v(1-r_B+d-d/l)+K_v Z_0-(1+K_v)e_v .\label{ap:anyfee}
+\end{align}
+We seek the following bound with a specified $\mu'\ge0$,
+\begin{equation}
+ F_j(v)\le t-\zeta K_v+\zeta(1+K_v)r_B-\zeta\gamma_v d,\qquad
+ \gamma_v=1+K_v-K_v(1/l-\mu').\label{ap:tilted}
+\end{equation}
+For $v<\tau(l,x)$ one can use $\mu'=0$ if $K_v\ge l/(1-l)$. Indeed the first ratio gives $d_v\ge(d+l\Delta)p_i(v)/(p_i+w_i)\ge l p_i(v)$. Thus $U_v\ge K_v(1-r_B)+(1+K_v-K_v/l)d_v$. The coefficient of $d_v$ is nonpositive and $d_v\le d$.
+
+\para{Using the trajectory to reach a more distant fee}
+Set $L_0=.03154$, $H_1=.03288$. Suppose $L_0\le l\le\lambda_y\le H_1$ and $.34\le y\le .445$. Section~\ref{ap:sec:raise} gives $.94\le x\le1.35$. Partition this interval into 41 closed intervals $[x_-,x_+]$ of length $.01$. In an interval containing $x$, put
+\[
+ a=.0273 x_-,\quad v_0=.025,\quad b=.064,\quad \mu=.18,\quad
+ B_0=\frac1{H_1 x_+}-\frac1{K_{v_0}},\quad \eps=\mu c_*/B_0.
+\]
+We check $0<v_0<a<b$, $a<\tau(L_0,x_-)\le\tau(l,x)$ and $B_0>0$. Thus \eqref{ap:slack} gives $Z_0\ge(1+1/(H_1 x_+))e_a$.
+
+\term{Large early drop}If $e_a\ge\eps$, monotonicity gives $e_{v_0}\le e_a$. Hence
+\[
+ Z_0-(1+1/K_{v_0})e_{v_0}\ge B_0 e_a\ge\mu c_*\ge\mu d .
+\]
+Using \eqref{ap:anyfee} proves \eqref{ap:tilted} with $v=v_0$ and $\mu'=\mu$.
+
+\term{Small early drop}Otherwise, since the initial payments exceed or equal $g_0$, set
+\[
+ C_*=\frac{b-a+1/(1+a)-1/(1+b)}{g_0},\quad
+ D_0=1-C_*(1+a)\eps/a^2,\quad J=\frac{b^2(1+a)}{a^2(1+b)D_0}.
+\]
+The checks give $D_0>0$ and $(1+1/K_b)J\le1+1/(H_1x_+)$. To see how~\eqref{ap:growth} applies, $R(a)<(1+a)\eps/a^2$ and $C(a,b)\le C_*$. Therefore
+\[
+ R(b)\le\frac{R(a)}{1-C(a,b)R(a)}\le \frac{R(a)}{D_0}.
+\]
+Restoring the factors in $R$ gives $e_b\le J e_a$, even for a zero early drop. Hence $Z_0\ge(1+1/K_b)e_b$. This proves \eqref{ap:tilted} with $v=b$ and $\mu'=0$ without requiring the first ratio to remain larger at $b$.
+
+
+% ===== figures/fees.tex =====
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\fill[mist] (4.55,-.24) rectangle (6.55,2.4);
+\draw[faint,densely dashed] (4.3,-.12)--(4.3,2.3) (10.95,-.12)--(10.95,2.3);
+\draw[ink,-{Stealth[length=2mm]}] (.32,0)--(12,0) node[right] {$s$};
+\foreach \xx/\val in {.55/0,4.3/{v_0=.025},10.95/{b=.064}}{
+\draw[ink] (\xx,.08)--(\xx,-.08) node[below] {$\val$};}
+\node[teal,above] at (5.55,2.36) {test at $a=.0273x_-$};
+\draw[teal,thick] (5.55,-.08)--(5.55,2.35);
+\draw[teal,very thick,-{Stealth[length=2mm]}] (5.55,1.84)--(4.3,1.84);
+\draw[cool,very thick,-{Stealth[length=2mm]}] (5.55,.68)--(10.95,.68);
+\fill[teal] (5.55,1.84) circle (2pt);
+\fill[cool] (5.55,.68) circle (2pt);
+\node[anchor=west,teal] at (.48,1.84) {$e_a\ge\eps$};
+\node[anchor=west,cool] at (.48,.68) {$e_a<\eps$};
+\node[anchor=east,ink] at (4.13,1.84) {$e_{v_0}\le e_a$};
+\node[above,ink] at (8.45,.73) {$e_b\le J e_a$};
+\node[anchor=west,teal] at (6.84,1.84) {monotonicity};
+\node[below,cool] at (8.45,.62) {growth bound};
+\end{tikzpicture}
+\caption{Choosing a second fee. The strip shows the range of test points $a$ across the 41 intervals (schematic). Both cases use the slack inequality~\eqref{ap:slack} at $a$. Only the small-drop case moves past $a$, and it uses the growth lemma to do so.}
+\label{ap:fig:fees}
+\end{figure}
+% ===== End figures/fees.tex =====
+
+\subsection{One maximizing input on a continuum of scales}\label{ap:sec:common}
+The preceding comparison used one selected scale. We can also identify a single input that controls the original trajectory on a continuum of scales. Continue to assume $\alpha\le h_0$.
+
+\para{A uniform bound for both gains}
+\begin{lemma}[Common maximizing input]\label{ap:lem:common} Fix $I=[.30,.45]$, and suppose $\lambda_{y_*}\ge L_0$ at some $y_*\in I$. Let $i$ maximize $w_i(y_*)/p_i$ among $A,C$ and let $j$ be the other input. Then for every $y\in I$ with $\lambda_y>0$,
+\begin{equation}
+  \frac{w_i(y)}{\Delta_y}>.533,\qquad
+  \frac{w_i(y)}{p_i}>\frac{w_j(y)}{p_j}.\label{ap:noswitch}
+\end{equation}
+Here $\Delta_y=d_y-d$. In particular, at every such $y$ one has
+\[
+        \lambda_y\le\frac{d}{p_i}\left(1-\frac{w_j(y)}{\Delta_y}\right).
+\]
+The same index $i$ works even when the two maxima used below occur at different scales.\end{lemma}
+
+\begin{proof}Both gains are nondecreasing in $y$. Indeed by homogeneity the changes amount to raising the fee on $B$ alone by the increasing factor $T_y$, so exchange applies. Write $x_y=\Delta_y/d$ and put
+\[
+ x_0=\mathsf{x}(.30,0),\qquad x_*=\mathsf{x}(.30,L_0),\qquad x^*=\mathsf{x}(.45,h_0).
+\]
+For positive response $x_0\le x_y\le x^*$, and $x_{y_*}\ge x_*$. At $y_*$, Section~\ref{ap:sec:raise} gives $w_i(y_*)\ge (L_0/h_0)\Delta_{y_*}$. For $y\ge y_*$ this implies
+\[
+ \frac{w_i(y)}{\Delta_y}\ge \frac{L_0}{h_0}\frac{x_*}{x^*}>.533 .
+\]
+For $y\le y_*$ with positive response, instead use $w_j(y)\le w_j(y_*)\le(1-L_0/h_0)\Delta_{y_*}$. Thus
+\[
+ \frac{w_i(y)}{\Delta_y}\ge 1-\left(1-\frac{L_0}{h_0}\right)\frac{x^*}{x_0}>.803 .
+\]
+Finally $p_i\le d/L_0$ and $p_j\ge d/h_0$ give $p_i/(p_i+p_j)\le h_0/(h_0+L_0)<.530$. This proves both assertions in \eqref{ap:noswitch}. The last bound on $\lambda_y$ follows from \eqref{ap:prop}.\end{proof}
+
+\para{Accounting for the second gain}
+Once $y_*$ is fixed, measuring $w_j$ at any $y'\le y$ gives the uniform upper bound
+$\lambda_y\le (d/p_i)(1-w_j(y')/(dx^*))$ for later scales in $I$ with positive response. This quantifies the cost of any early split. The case $w_j\equiv0$ still requires the separate fee change in Sections~\ref{ap:sec:raise}--\ref{ap:sec:dichotomy}. The certificate uses the common input and works even in that limiting case.
+
+\subsection{Selecting a bound for the entire chain}\label{ap:sec:choose}
+Each spectral point has one set of payments. We must choose a row for which \eqref{ap:good} holds at every scale in that row. The scale used to establish \eqref{ap:tilted} need not occur in the row we eventually choose.
+
+\para{Two nested sets}
+In the small initial ratio case take $\mathcal Y=[.30,.45]$ and $\mathcal Y_0=[.34,.445]$. Put
+\[
+ \Lambda=\max_{y\in\mathcal Y}\lambda_y,\qquad
+ \Lambda_0=\max_{y\in\mathcal Y_0}\lambda_y .
+\]
+If $d=0$ both are zero. Otherwise $\lambda_y$ is continuous by Section~\ref{ap:sec:curvature}, including at $\Delta=0$ where $d_y/T_y-d<0$. Thus both maxima exist. When $\Lambda\ge L_0$, choose the common input $i$ of Section~\ref{ap:sec:common} at a maximizer. It controls every positive response in either interval. Recall $L_0=.03154$, $H_1=.03288$, $h_0=.0355$.
+
+\begin{enumerate}
+\item If $\Lambda\ge H_1$, choose a scale attaining it. Use $h=h_0$ and $v=.019$ with $\mu'=0$. Use $l=H_1$ for $i=A$ and the weaker $l=.0317$ for $i=C$. In both cases $v<\tau(l,\mathsf{x}(.30,l))$ and $K_v\ge l/(1-l)$, so the direct argument of Section~\ref{ap:sec:dichotomy} applies.
+\item Otherwise $\Lambda\le H_1$. If $\Lambda_0\le L_0$ use the common base row with $h=L_0$ and no second constraint. All its scales belong to $\mathcal Y_0$.
+\item In the remaining case choose a scale attaining $\Lambda_0$. If $i=C$, use $[l,h]=[L_0,H_1]$, $v=.025$ and $\mu'=0$. The direct argument applies since $v<\tau(l,\mathsf{x}(.34,l))$ and $K_v\ge l/(1-l)$.
+\item For $i=A$, take a certificate interval $[l,h]$ containing $\Lambda_0$. The 28 contiguous intervals cover $[L_0,H_1]$. Use the corresponding early or late row from Section~\ref{ap:sec:dichotomy}. If $h<H_1$, every scale of that row lies in $\mathcal Y_0$. If $h=H_1$, the upper bound $\Lambda\le H_1$ permits any scale in $\mathcal Y$.
+\end{enumerate}
+The lower endpoint in each raised-fee row concerns only the attaining target. The upper endpoint controls all the scales actually priced. The finite checks enforce these distinct requirements, including $T_y h<1$. At a shared endpoint either valid interval works. The case $d=0$ uses the base row directly, so it never requires division by $d$ or by a vanishing gain.
+
+\para{Why the extra trajectory matters}
+There is a simple obstruction to iterating \eqref{ap:prop} alone. In that scalar system, give the entire gain to $A$, initially paying $p>d>0$. For $1\le T<p/d$ put
+\[
+ d(T)=\frac{Td(p-d)}{p-Td},\qquad p_A(T)=p+d(T)-d,\qquad p_C(T)=p_C .
+\]
+On any range where caps permit this, $d(T)/p_A(T)=Td/p$. Thus \eqref{ap:prop} is tight between every two scales, including all intermediate ones. This example concerns the scalar comparison. Realizability by a spectral point is unnecessary. Sections~\ref{ap:sec:raise}--\ref{ap:sec:dichotomy} impose additional tests by moving the other fee.
+% ===== End parts/trajectory.tex =====
+
+
+% ===== parts/transfer.tex =====
+\section{Summing the rectangular matrix products}\label{ap:sec:transfer}
+We now use the estimates on $\comp$ to bound the spectral cost in~\eqref{ap:eq:format}. Widths are measured in base $N$ again. Recall $E=L/2$, $R=H/2$ and the functions $b(q),c(q)$ in Lemma~\ref{ap:lem:transfer}. The terms $E s_B$ and $R s_C$ are budgets for edges $AC$ and $AB$, respectively. Each change of the radial weights creates a new edge from the moving terminal to $C$. We charge it alongside portions of those two budgets using~\eqref{ap:eq:mm}.
+
+\para{The main transfer}
+Take $m$ transfers with $1=y_0>y_1>\cdots>y_m>y_{m+1}=0$, planar $q_0,\ldots,q_m$ with $q_m=0$, and shares $d_i,w_i\ge0$ with $h'=\sum_{i=1}^m d_i\le E$ and $\sum_{i=1}^m w_i=R$. Start with $B'=B$. For $i=m,\ldots,1$ move $B'$ to $(1-y_i)B$ at cost $(y_i-y_{i+1})b(q_i)r_B$. Transfer $q_i$ to $q_{i-1}$ there. Price the resulting edge together with $d_i$ on $AC$ and $w_i$ on $AB'$. Moving the latter from $AB$ costs at most $y_i w_i r_B$. Set $G_i=\M(\|q_{i-1}-q_i\|,d_i,w_i)$, sorting arguments implicitly. Inserting $P$ gives a diagonal rate at most $\comp(1,1-y_i,1)$ for this triple.
+
+More explicitly, let $\mathcal F_{B'}(q)$ denote the minimum with second terminal $B'$ and weights $(a,b(q),c(q))$. Put $B_i=(1-y_i)B$ for $1\le i\le m+1$, so $B_{m+1}=B$. The triangle inequality and Lemma~\ref{ap:lem:transfer} give
+\begin{align*}
+ \mathcal F_{B_{i+1}}(q_i)
+ &\le \mathcal F_{B_i}(q_{i-1})+(y_i-y_{i+1})b(q_i)r_B
+                      +\|q_i-q_{i-1}\|d(B_i,C),\\
+ w_i s_C &\le w_i d(A,B_i)+ y_i w_i r_B .
+\end{align*}
+The terms $\|q_i-q_{i-1}\|d(B_i,C)+w_i d(A,B_i)+d_i s_B$ sum to at most $G_i\comp(1,1-y_i,1)$ by~\eqref{ap:eq:mm}. The rate can only increase on inserting $P$ even if $P$ lies outside the hull of the contracted triple.
+
+Evaluate the final minimum at $P$ and pay the unused $E-h'$ via $P$. By \eqref{ap:good} the result is at most
+\begin{align}
+ &(a+E-h')r_A+(c(q_0)+E-h')r_C\notag\\
+ &\quad+r_B\left(\sum_{i=0}^{m}(y_i-y_{i+1})b(q_i)+\sum_{i=1}^{m}y_i w_i\right)
+       +\sum_{i=1}^{m}G_i(1-y_i r_B+y_i\theta_{y_i}d).\label{ap:eq:chain}
+\end{align}
+
+\para{Using the second constraint}
+Put $M=\sum_i G_i y_i\theta_{y_i}$. In the raised-fee cases use $K_v,\gamma_v,F_j(v)$ from \eqref{ap:tilted}. For large $\alpha$ use $K_v=\gamma_v=0$ and the lowered-fee perimeter $F_i^-(s)$ from Section~\ref{ap:sec:response} instead. In the base case take $W=0$ and $\gamma_v=K_v=0$. Adding $W\ge0$ times the perimeter slack and using $d\le U$ with $M/\zeta-W\gamma_v\ge0$ replaces $Md$ by
+\[
+ (M/\zeta-W\gamma_v)(t+\zeta r_B-F_*)+
+ W\big(t-\zeta K_v+\zeta(1+K_v)r_B-F_j(v)\big).
+\]
+For each of the three initial exceptions use a single transfer at the original triple with price
+\[
+       (a+E-h')r_A+b(q)r_B+(c(q)+E-h')r_C+\M(\|q\|,h',R).
+\]
+Add $W\ge0$ times its test in Section~\ref{ap:sec:response}. Any case may add $K(1-F(\one))$ with $K\ge0$.
+
+\para{A finite upper bound}
+All remaining perimeters have nonpositive coefficients. Apply~\eqref{ap:eq:planar-support} at the positive trial radii in the certificate. The trial radii need not be feasible as distances. The resulting upper bound has the form $a_0+\sum_i a_i r_i$. Its maximum on the unit cube is $a_0+\sum_i[a_i]_+$. Using the cube can only increase the bound. The choices may depend on the spectral point, since we seek a uniform upper bound for the maximum in Strassen's theorem.
+
+\begin{prop}[Cost of the two shared labels]\label{ap:prop:price}
+For the parameters of Table~\ref{ap:tab:laws}, every tensor of the form~\eqref{ap:eq:two-labels} with private widths~\eqref{ap:eq:private} satisfies
+\[
+ \log_N\arank(T)\le 1.814539468931454396-(u-\ell)=1.685383835130144396 .
+\]
+Here we use the prescribed width bounds exactly. Section~\ref{ap:sec:finish} accounts for rounding.
+\end{prop}
+\begin{proof}
+Apply~\eqref{ap:eq:format} at each spectral point. The direct estimate in Section~\ref{ap:sec:response}, the three single transfers and the two cases for large $\alpha$ cover all but the small initial ratios. For the latter, Section~\ref{ap:sec:choose} selects a valid row of~\eqref{ap:eq:chain}. Apply the substitutions and projections above. The finite inequalities in Table~\ref{ap:tab:prices}, detailed in Section~\ref{ap:sec:check}, bound every case after adding $u-\ell=.129155633801310$. Subtract that constant and take the maximum over spectral points.
+\end{proof}
+% ===== End parts/transfer.tex =====
+
+\reportpart{PART III\qquad THE CERTIFICATE AND RUNNING TIME}
+
+% ===== parts/numbers.tex =====
+\section{Verification of the numerical inequalities}\label{ap:sec:check}
+All file paths in this appendix are relative to the \code{appendix/} directory of the source distribution. The certificate specifies a finite set of rational witnesses. Its role is to substitute numbers in the proved inequalities. No optimization routine, empirical interpolation of a function or numerical integration is involved in verifying them. The attached data are part of this proof. The files \doc{retuned/laws.json} and \doc{retuned/rows.json} specify the distributions. The file \doc{retuned/witness.json} specifies the geometry. Interpret numerical strings as exact rationals, including ratios in the last share of a chain. The only decimal approximations in the text are for display unless specified as exact.
+
+\subsection{Encoding and enumeration}
+The first checker uses the $432$ affine bijections of $\F_3^2$ and the nine translations. The orbit sizes it finds for the 512 bit strings, in order of least integer representative, are
+\[
+       1,9,36,12,72,72,54,72,12,54,72,36,9,1 .
+\]
+It verifies the normalization of each joint law and computes the row and source marginals. It then enumerates the individual patterns to compute the conditional row entropy, the orbit saving, and the two agreement probabilities in Lemma~\ref{ap:lem:local}. The same enumeration gives $Q_2$ in~\eqref{ap:eq:score}. In particular
+\[
+  \kappa<.014940,\qquad E_{\rm cov}>.0000238879,\qquad
+  2+\ell-B-v+E_{\rm cov}>5.01\cdot10^{-13}.
+\]
+The narrow margins make it necessary to use the full rational data. Table~\ref{ap:tab:margin} gives several of the smaller differences, before block rounding. For the first row the logical tag reserve uses $10^{-14}$ of the margin.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+Strict inequality & Lower bound on slack\\\midrule
+Row entropy $R+T>X$ & $1.00109\cdot10^{-13}$\\
+Conditional source entropy $S-I>g$ & $9.81207\cdot10^{-14}$\\
+Conditional source weight entropy $h_S-I>H$ & $9.90970\cdot10^{-14}$\\
+Orbit credit in~\eqref{ap:eq:orbit} & $1.00109\cdot10^{-13}$\\
+Unchanged-tag views in Lemma~\ref{ap:lem:local} & $4.06576\cdot10^{-13}$\\
+Changed-tag views in Lemma~\ref{ap:lem:local} & $4.00520\cdot10^{-13}$\\
+Changed-tag completions with multiplicity & $5.01598\cdot10^{-13}$\\
+\bottomrule
+\end{tabular*}
+\caption{Selected margins rounded down. The procedures use directed bounds and explicit reserves for accumulated errors.}\label{ap:tab:margin}
+\end{table}
+
+The two completion estimates on the tails in~\eqref{ap:eq:exception} have savings greater than $.00019598$ and $.00196665$ against $2+\ell$ before the flag. On the middle interval the two list estimates, expressed after crediting the right prefix and before saving $D$, are below $1.984403$ and $1.996830$. The left-list bound on the tails after the flag is below $1.676833$. The scalar rate $2X/\sqrt3$ is below $1.440733$.
+
+\para{Why the logarithm bounds are directed}
+Write the positive rational input as $x=2^e y$ with $1\le y<2$. The routine \code{loglo} in \code{retuned/model.py} rounds $y$ down to a mantissa $m_0$ with $232$ fractional bits. At step $j$ it squares $m_{j-1}$, rounds down on the same grid, and, if the result is at least two, halves it and rounds down again. Let $b_j$ be one if this halving occurs and zero otherwise. Each resulting mantissa lies in $[1,2)$. Hence
+\[
+ \log m_0=\log y-\epsilon_0,\qquad
+ \log m_j=2\log m_{j-1}-b_j-\epsilon_j ,
+ \qquad 0\le\epsilon_j<2^{-230}.
+\]
+Indeed each rounding loses less than $2^{-232}$ in a number at least one, and there are at most two roundings per step. Unrolling gives
+\[
+ \log x=\underbrace{e+\sum_{j=1}^{78}2^{-j}b_j}_{\text{returned value}}
+   +\epsilon_0+\sum_{j=1}^{78}2^{-j}\epsilon_j+2^{-78}\log m_{78}.
+\]
+Thus the returned value is a lower bound with error less than $2^{-77}$, even when rounding changes a leading bit. Negating the lower bound for $1/x$ gives an upper bound. Each entropy or divergence average in the site check has total weight at most one before combination. Fewer than $32$ such sums occur in any comparison, so their total error is less than the required margin $10^{-20}$.
+
+
+For the additional equalities, $\kappa$ uses a lower log bound with a negative sign. The saving $E_{\rm cov}$ uses lower bounds for the averaged log scores and an upper bound for $\log Q_2$. The tail estimates use upper bounds for moments and a lower bound for $h_0\log a$ in the saving. Thus these comparisons have the required direction even before a reserve. The second checker recomputes logarithms by a different method. For $x=2^e y$, $1\le y<2$, put $z=(y-1)/(y+1)$. It uses
+\[
+ \log_2 x=e+\frac{\operatorname{atanh}(z)}{\operatorname{atanh}(1/3)} .
+\]
+After terms $z^{2j+1}/(2j+1)$ for $0\le j<34$, the remainder for both series is at most $3^{-69}/(69(1-1/9))$. The calculation floors terms on a grid of spacing $10^{-50}$, with total rounding error below $10^{-46}$ per series. The exact denominator is at least $1/3$ and the truncated sum exceeds $1/3$ already after two terms, so the absolute error per log is less than $10^{-31}$. The second check reserves $10^{-28}$ on combined site inequalities.
+
+\subsection{Geometry}
+A trial for a chain records $(\bar r_A,\bar r_B,K,W)$ with $\bar r_C=1.1-\bar r_A-\bar r_B$. Each successive record $(y_i,x_i,z_i',d_i,w_i)$ specifies $q_{i-1}=x_i U_0+z_i' V_0$ and the two shares, with $q_m=0$. For the single transfers the entries are $(x,z',h',\bar r_A,\bar r_B,K,W)$. The first three rows use the three tests of Section~\ref{ap:sec:response}, in the order displayed there. Compute planar lengths by
+\[
+         \|x U_0+z' V_0\|^2=b^2 x^2+c^2(z')^2+(b^2+c^2-a^2)xz' .
+\]
+The programs verify strict scale order, the share sums, positivity of every denominator and the hypotheses of each selected inequality. For each paired set of response rows they check equality of endpoints and contiguity. Scales on a row with $h<H_1$ must all lie in the inner interval. The remaining response rows must use the outer interval.
+
+The main program uses integer square roots and rounds lengths up to a grid of step $10^{-35}$. This also rounds up the normalizing divisors for~\eqref{ap:eq:planar-support}. The price $G_i$ is increased before expanding the nonnegative bound on the diagonal in~\eqref{ap:eq:chain}. In particular, the error in $G_i$ is never charged by rounding a negative coefficient in isolation. Only after the multipliers have the required signs do we majorize the resulting affine expression over the full cube.
+
+The second checker computes the planar lengths in orthogonal coordinates, uses a $10^{-43}$ grid for the square roots, and evaluates the transfers in their execution order. For three positive lengths it can always upper bound the rectangular price by $(xy+yz+zx)^2/(4xyz)$, since its excess over $x+y$ is $(xy-z(x+y))^2/(4xyz)$. It maximizes by testing the eight corners. It derives all numerical inputs from the three JSON files without importing the first checker's code.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Case & Count & Maximum price\\
+\midrule
+Direct estimate for $r_A+r_C\ge .962$ & 1 & $1.800907018417$\\
+Single transfer & 3 & $1.814533399334$\\
+Large initial ratio & 2 & $1.814534757172$\\
+Outer maximum at least $.03288$ & 2 & $1.814539234897$\\
+Common base row & 1 & $1.814539385155$\\
+Inner maximum controlled by $C$ & 1 & $1.814537478407$\\
+$A$, large early drop & 28 & $1.814539438336$\\
+$A$, small early drop & 28 & $1.814539468932$\\
+\midrule
+Correction $2-D$ & & $1.814539479999$\\
+\bottomrule
+\end{tabular}
+\caption{Geometric bounds including $u-\ell$. The direct row uses rounded width caps. Each single-transfer row uses one rectangular product. The two large-ratio rows have 12 steps each and the other 60 chains have 24 each.}\label{ap:tab:prices}
+\end{table}
+
+The 62 chains use 1,464 transfers. The largest price is in the late comparison for $A$, with $\Lambda_0\in[.031726,.031738]$. Its upper bound $1.814539468931454396$ leaves more than $1.1067\cdot10^{-8}$ before correction. Over the 41 intervals in Section~\ref{ap:sec:dichotomy} the denominator $D_0$ exceeds $.9282$ and $(1+1/K_b)J/(1+1/(H_1x_+))<.99108$. The choice of chain depends on the spectral point only in the proof. The algorithm never computes the payments.
+
+
+Both calculations give the following bound for the maximum of the signed cost and the input and output dimensions, with the suffix included,
+\begin{equation}\label{ap:eq:last}
+ \max\{1.685383835130144396,X,Y\}+u-\ell
+  \le 1.814539468931454396<2-D=1.814539479999 .
+\end{equation}
+
+\para{Reproduction}
+From the \code{appendix/} directory, run \texttt{sh replay.sh} or the equivalent Python commands in the accompanying instructions. The record of the two computations is \doc{replay.txt}. The certificate establishes the finite bounds in this section. Its verification does not formalize the spectral results or the reduction.
+% ===== End parts/numbers.tex =====
+
+
+% ===== parts/execution.tex =====
+\section{From tensor rank to a word-RAM algorithm}\label{ap:sec:finish}
+We have bounded the rank rate of a tensor with the required shape. The signed expression may use many different block tensors. Moreover its two vectors can depend on all blocks at once. We explain why the bound applies in this setting, then complete the proof of the array theorem and the integer reduction.
+
+\subsection{Evaluating a product of many different blocks}
+\para{Grouping the levels}
+The bound $Y$ on the width of a key is an average over the blocks in a signed term. To use a fixed-power algorithm, fix a large group size $b_*$ and set aside fewer than $b_*$ blocks of highest level so the remainder divides evenly. Sort the remaining levels in decreasing order. Deal them cyclically into groups of size $b_*$, one per group in each round. The difference between the first and last group sums is at most $J$, since each round's minimum is at least the next round's maximum. Removing the highest levels did not increase the average. Thus each group's output width, in base $N_0^{b_*}$, is at most
+\[
+            B-\gamma-v+D+v/b_*+o(1)
+\]
+where the last term accounts for block rounding. This uses the fact that expanding the differences in~\eqref{ap:eq:flag} never increases the total level. Split the shared output pieces within each group as in Section~\ref{ap:sec:signed}. The constant factor in the number of pieces costs $O(1/(b_*\log N_0))$. One can pad the private dimensions to absorb rounding. Alternatively, an additional private width $e$ costs at most $e$ by using a separate computation for each value. The same applies to a copied label by fixing it at both ends. All losses can be made arbitrarily small.
+
+\para{Rate loss from grouping}
+In particular a product of blocks with varying shared labels can be used without assuming a bound for an average of asymptotic ranks. For each group we form a single tensor with the two shared equalities, then use Proposition~\ref{ap:prop:price}. For the scalar counts the three private dimensions each have width $X$, so the unrestricted cubic bound applies without this grouping.
+
+\para{Fixed powers and arbitrary inputs}
+After $p,J,b_*,N_0$ have been fixed, there are only finitely many group tensors. This includes the scalar tables of Section~\ref{ap:sec:join}. The global choices of profiles and equality tests select tables from finite lists, and the colors and weights are in the vectors, outside the tables. Fourier expansion for~\eqref{ap:eq:private} is over $\mathbb Q(\zeta_p)$, where $\zeta_p$ is a primitive $p$th root of unity. The field has characteristic zero. A rank bound over its algebraic closure gives the same asymptotic rank bound over this field~\cite[Section 2.3]{ACMV}. Indeed a fixed decomposition is over a finite extension. On taking arbitrary powers of it, expansion of the factors in a basis of that same extension followed by a linear projection fixing the base field costs a constant factor independent of the power.
+
+For a type with size parameter $N_1$ and asymptotic rank at most $N_1^\rho$, fix any $\delta>0$. Some fixed power $m$ has rank at most $N_1^{m(\rho+\delta)}$. We may use a strict rational upper exponent within the slack and enumerate decompositions over the fixed field, interleaving the searches for all powers and checking the entries exactly. This terminates. The tables, maps, flags and all local tests can likewise be fixed by finite search, using rounded counts and rational comparisons with slack. The resulting constants are independent of the input length.
+
+Collect equal types by permuting coordinates and use packs of $m$ copies, evaluating fewer than $m$ leftover copies per type directly. This and the blocks set aside above cost a fixed factor. Pad each pack's rank to at least its largest dimension, already covered by the bound. For the product, apply the linear maps in each input one coordinate at a time, multiply the transformed entries pointwise and apply the output maps one coordinate at a time. Every intermediate array has size at most the product of the padded ranks. Each coordinate transform costs at most a constant times that product and there are $O(\log N)$ coordinates. In particular neither input vector has to factor across blocks.
+
+\para{Exact arithmetic}
+Use a fixed power basis in $\mathbb Q(\zeta_p)$. Clear the denominators of each of the finitely many linear maps once. A layer increases numerator and common denominator lengths by $O(1)$ bits, since its individual dot products have fixed length. The pointwise product combines the lengths from the two sides once. The ordinary Fourier transforms also have logarithmically many fixed layers. There are polynomially many signed terms with a common denominator of $O(\log N)$ bits, obtained from the finite set of denominators to powers $O(\log N)$. All reported counts and weights have polynomial magnitude. Thus the exact evaluation uses $O(\log N)$-bit quantities and at most polylogarithmic overhead per operation, including sorting and comparisons.
+
+\para{One program for every sufficiently large word width}
+For each fixed magnitude exponent $K$, fix the prime, blocks, tables and decompositions before choosing the program. Use exact signed integer arithmetic, with the field basis fixed as above. The program stores $n$ in cell zero and reads the $n$ inputs from the following cells for the decision problem. It generates any fixed integer constant from one by doubling, addition and subtraction. Comparisons use the sign of a difference. Indirect loads and stores implement the arrays. Integer division with remainder on nonnegative operands can use successive doublings of the divisor, followed by a reverse scan with conditional subtraction. Signs are handled separately. Thus digit extraction, divisibility tests and the construction of the index partitions need only a polylogarithmic overhead. Integer thresholds for rational powers can be tested by powering and comparison. In choosing auxiliary field sizes one may round the logarithmic size parameter up to its next integer bit length, which leaves the stated estimates unchanged.
+
+All addresses, loop indices, intermediate products and differences have polynomial magnitude, including the temporary values in these procedures. For some constant $b$ depending on the fixed program, every signed word width $W\ge b(\lfloor\log_2 n\rfloor+1)$ suffices for $n\ge 2$. No operation depends on overflow or on the availability of extra high bits. The same instructions and time bound therefore work for every such $W$. The decision program rejects inputs of length less than three and can handle any fixed initial range by direct search. The logarithmic costs above fit the final allowance for polylogarithmic factors.
+
+\subsection{Execution order and proof of the theorems}\label{ap:sec:execution}
+For clarity, we collect the algorithm in execution order. Precompute the fixed tables and the rank decompositions once. For every carry string and every product of sublists from Lemma~\ref{ap:lem:projection}, perform the following steps.
+\begin{enumerate}
+\item Convolve the projected weighted lists and record the result at each projected target.
+\item For each failed digit test form the restricted lists of Section~\ref{ap:sec:reduction}. For every seed of Lemma~\ref{ap:lem:iso}, change the address basis and prepare the two offset arrays, one for counts and one for identifiers.
+\item For either array choose the prefix rows by the three counts of Section~\ref{ap:sec:join}. Generate the lists, and choose the suffix rows by sorting. Now evaluate the signed products~\eqref{ap:eq:tensor} using those rows. Subtract the surviving foreign terms by~\eqref{ap:eq:join}.
+\item Use the resulting exact cells to recover and remove singleton matches, updating all seeds in the failure system. Take the union of the recovered triples over all failed digit tests.
+\item Subtract each recovered weight product once from the corresponding count in step 1. Accumulate the remaining counts over products and carry strings.
+\end{enumerate}
+Finally send the accumulated counts back to all copies of the targets.
+\begin{proof}[Proof of Theorem~\ref{ap:th:array}]
+Choose the prefix and suffix rows by the conditional minimizations of Section~\ref{ap:sec:join}. Evaluate the signed sums of Section~\ref{ap:sec:filter} and subtract the enumerated contributions. The argument following~\eqref{ap:eq:join} gives the claimed answer at every receiver. Lemma~\ref{ap:lem:lists} and the two minimizations give rate $2-D$ for correction, including generating the lists. The scalar counts cost rate $2X/\sqrt3<1.441$. A signed evaluation uses one tensor product per suffix character, for the rate in~\eqref{ap:eq:last}. The input and output transforms are within that bound.
+
+For any fixed requested loss, first fix the flag resolution and grouping size sufficiently large, then take the block size sufficiently large, respecting divisibility of the rational logical dimensions. The strict inequalities for the laws persist under rounding. The numbers of table choices, profiles, sign terms and flag levels per block cost arbitrarily little in the rate by Section~\ref{ap:sec:pre}. Take the fixed powers with the remaining slack. This proves the array bound.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{ap:th:main}]
+Set $\eta=5\cdot10^{-14}$ and choose $p$ so that the number of carry strings is $O(n^\eta)$. Take the array algorithm with loss at most $\eta$, including its internal overhead. The next admissible $N$ is $O(n^{1+\eta})$. For each carry string Lemma~\ref{ap:lem:projection} produces a bounded number of products. For each one, use Lemma~\ref{ap:lem:iso} and the array algorithm to recover exactly the erroneous contributions, then subtract them from the projected counts. The reduction costs outside the array calls have smaller rates. There are only polylogarithmically many failure systems and seeds per product. The remaining logarithmic factors, including those for Corollary~\ref{ap:cor:decision}, cost at most $O(n^\eta)$. The total exponent is bounded by
+\[
+           (1+\eta)(2-D+\eta)+2\eta
+             \le 1.814539479999240727 < \rate .
+\]
+This proves the stated running time for arbitrary polynomially bounded integer values and weights.
+\end{proof}
+% ===== End parts/execution.tex =====

@@ -1,0 +1,63 @@
+\section{Counting by recovering the false solutions}\label{sec:reduction}
+We state the computational problem used in the rest of the paper. Fix $0<u<1/2$, let $g=1-u$, and use vector spaces $\mathcal X,\mathcal U$ of widths $g,u$. A summand or target has an \emph{address} in $\mathcal X\times\mathcal U$ and a \emph{color} in $\mathcal U$. Write the summand addresses as $(x,d)$ and $(y,-b)$, and the target address as $(q,t)$. The second coordinate is called the offset. Store the second summand at index $(y,b)$ with the sign convention just specified. At each address there is at most one record from each list. Denote the weights by $A(x,d),B_1(y,b)$ and the colors by $f(x,d),h(y,b),Z(q,t)$. Missing summands have zero weight. Extend all color functions arbitrarily to unused addresses.
+
+\begin{defn}[Offset array]\label{def:offset}
+Given these functions, compute for every $(q,t,y)$
+\begin{equation}\label{eq:array}
+ W(q,t,y)=\sum_{b\in\mathcal U} A(q-y,t+b)B_1(y,b)
+                 \ind{f(q-y,t+b)+h(y,b)=Z(q,t)} .
+\end{equation}
+The value $y$ is called the bucket. The first summand's bucket is then $q-y$.
+\end{defn}
+\begin{thm}[Array theorem]\label{th:array}
+Fix the rational $u=.3768239618764118\ldots$ specified in Section~\ref{sec:design}, and a sufficiently large prime $p$. For every fixed $\eps>0$ there is a deterministic algorithm computing the offset array with polynomially bounded integer weights in time
+\[
+                  O_\eps(N^{2-D+\eps}),\qquad D=.1854339532977 .
+\]
+\end{thm}
+The colors may be arbitrary functions of all the coordinates. If the address dimension is not a multiple of the chosen block dimension, pad the bucket, offset and color coordinates with zeros to the next admissible size. Use zero weights off the embedded input addresses and read just the original cells. This increases the volume by a fixed factor. The following reduction explains why $g+u=1$ is useful.
+
+\subsection{Obtaining sparse error sets}
+If a summand list is empty, return all zeros. Combine equal summand values by summing their weights. Keep one copy of each distinct target value and distribute its answer to all its positions at the end. Translate both summand lists to nonnegative integers, translating the targets by the sum of the shifts. Give answer zero to targets outside $[0,\max A+\max B]$ after translation, and keep every target in that interval. Represent all values, with room for sums, in base $b_0=\lfloor p/4\rfloor$. If the incoming and outgoing carries of a digit are $e,e'\in\{0,1\}$, replace the target digit $c$ by $c+b_0e'-e$. Discard targets with an adjusted digit outside $[0,2b_0-2]$. Equality in each remaining digit is equivalent to equality over $\Fp$. Enumerate carry strings, requiring zero at both ends. The adjustments telescope upon multiplying the digit equations by the corresponding powers of $b_0$. Conversely a true solution determines the successive carries starting at the least significant digit. Thus every true solution is counted once. For fixed carries the per-digit translations also preserve distinctness within the target list. For fixed $0<\eta<1$, the number of strings is at most $2^{K\log_{b_0}n+O(1)}=O(n^\eta)$ upon taking $p$ sufficiently large depending on $K,\eta$.
+
+We now have three sets of vectors of dimension $m=O(\log n)$ and seek the solutions of $a+b=c$. Use $N$ the next admissible power of $N_0$ at least $n^{1+\eta}$. Choose $0<\tau<\min\{g,\eta/2\}$. We seek a common linear map to an address and a color, with the following properties on a large product of sublists.
+\begin{enumerate}
+\item Each list has distinct addresses.
+\item At each target there are at most $K_0=\lfloor N^{g-\tau}\rfloor$ projected pairs that violate the original equation, counted once for every digit they violate.
+\end{enumerate}
+
+\begin{lemma}\label{lem:projection}
+Each carry instance can be partitioned deterministically into a bounded number of products satisfying these requirements, with different maps allowed. This takes rate at most $1+u$ in $N$.
+\end{lemma}
+\begin{proof}
+On any nonempty product form a potential with four terms. Count ordered pairs of distinct records with the same address in each list, divided by that list's size. The fourth term counts projected triples with failed-digit multiplicity divided by the number of targets times $K_0$. Choose address rows first, then color rows. At an intermediate step count agreements on the chosen rows only and multiply each term by $p^{-j}$ if $j$ of its rows are still to come. The initial value is at most
+\[
+             3n/N+O(m)n^2/(N^{1+u}K_0)=n^{-\Omega(\eta)} .
+\]
+Every difference in an active test is nonzero. By~\eqref{eq:menu}, minimizing over the next row increases the potential by a factor at most $1+\epsilon_N$. There are only $O(\log N)$ steps. Count collisions by sorting. For a failed digit, restrict the summands to each pair of digit values, convolve the multiplicities at their current images, and sum over targets with a violating digit. This costs a polylogarithmic factor times the maximum volume $N^{1+u}$.
+
+Mark colliding records and targets exceeding the threshold. In every list the marked fraction is at most the final potential. The product of the unmarked parts satisfies the two requirements. Recurse on the other seven products, omitting empty ones and retaining the same $N$. Every child loses a factor $n^{\Omega(\eta)}$ in product cardinality from an initial bound of $n^3$. This gives bounded depth and branching.
+\end{proof}
+
+\subsection{From counts to identifiers}
+Fix a product from Lemma~\ref{lem:projection}. For each digit and pair of summand symbols restrict those two lists accordingly and keep targets at which the symbols fail the digit equation. Call this a \emph{failure system}. All projected solutions in it are false and every false solution occurs in at least one system. At any target, the second summand addresses among the projected solutions are distinct, since each determines the first.
+
+\begin{lemma}[Linear isolation]\label{lem:iso}
+There is a family of $\log^{O(1)}N$ linear bucket maps of width $g$ on addresses such that every nonempty set of at most $K_0$ addresses has a singleton bucket for some map. Construction and evaluation on all addresses take $N^{1+o(1)}$ time.
+\end{lemma}
+\begin{proof}
+We use the polynomial construction of Guruswami, Umans and Vadhan~\cite{GUV}, based on Parvaresh--Vardy codes~\cite{PV}. We give the details because linearity over the base field is important. Let $Q=p^{\lceil A_0\log_p\log(2N)\rceil}$ for a sufficiently large constant $A_0$. Put
+\[
+ h_0=Q/p^{\lceil4\log_p\log(2N)\rceil},\quad
+ d_0=\lceil\log_Q N\rceil,\quad m_0=\max(1,\lceil\log_{h_0}K_0\rceil).
+\]
+Then $Q^{m_0}\le N^g$ and $m_0h_0d_0<Q/5$ for large $N$. Indeed $\log Q/\log h_0$ tends to $A_0/(A_0-4)$, which we can make smaller than $g/(g-\tau)$. Identify addresses by linear padding with polynomials $f$ of degree below $d_0$ over $\F_Q$. Find a monic irreducible $E$ of degree $d_0$ by enumerating at most $Q^{d_0}=N^{1+o(1)}$ candidates and using the Frobenius irreducibility test~\cite{Rabin}. Namely, require $X^{Q^{d_0}}\equiv X\bmod E$ and $\gcd(E,X^{Q^{d_0/r}}-X)=1$ for every prime $r\mid d_0$. This works because $X^{Q^j}-X$ is the product of the distinct monic irreducibles over $\F_Q$ whose degrees divide $j$. Compute these powers by repeated modular powering. For each seed $a\in\F_Q$ output the evaluations at $a$ of the remainders of $f^{h_0^i}$ modulo $E$ for $0\le i<m_0$. Frobenius powering makes every map $\Fp$-linear.
+
+Suppose $t\le K_0$ distinct polynomials occupy fewer than $t\lfloor3Q/4\rfloor$ seed-bucket pairs. Interpolate a nonzero polynomial in the seed and the $m_0$ bucket variables vanishing on those pairs. Use seed degree below $\lfloor3Q/4\rfloor$ and the $t$ bucket monomials with exponent vectors the base-$h_0$ digits of $0,\ldots,t-1$. For each of the $t$ polynomials substitute the remainder polynomials in the bucket variables. The result has degree less than $3Q/4+m_0h_0d_0<Q$ and $Q$ roots. Hence each substitution vanishes identically. Divide out the largest common power of $E$ from the seed coefficients in these identities. Reducing modulo $E$ now gives a nonzero polynomial of degree below $t$ in one variable over $\F_Q[X]/(E)$ with $t$ distinct roots, a contradiction.
+
+Without a singleton at any seed there would be at most $tQ/2$ occupied pairs. Finally, take a basis of the map's rows and extend to the prescribed width and then to an address basis. Refinement preserves singletons.
+\end{proof}
+
+For each failure system and each seed, use this basis on all three address spaces and call~\eqref{eq:array} with unit weights and again with identifiers on the second list. A count of one reveals the second record by the identifier sum and the first by subtraction. Initialize a queue of singleton cells only at retained targets of the current failure system. Upon removal of a pair at a target, update its cells in every seed for that target. Recheck a queued cell before using it. If any pair remained after termination, Lemma~\ref{lem:iso} would give a singleton on that remainder. There are at most $N^{1+g}$ cells per seed and at most $NK_0$ deletions per system. Deduplicate by the triple of records across systems.
+
+Finally compute the projected counts with the original weights by convolution in volume $N^{1+u}$. Subtract the original weight product of each distinct false triple once. The larger of $1+u,1+g$ is below $2-D$. This reduces Theorem~\ref{th:main} to Theorem~\ref{th:array}, with the precise slack accounted for in Section~\ref{sec:finish}.

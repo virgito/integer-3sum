@@ -1,0 +1,131 @@
+\section{A simultaneous bound on the edge costs}\label{sec:comparison}
+Moving $B$ and $C$ toward $P$ reduces the cost of some of the edges in~\eqref{eq:format}. To quantify this effect, we need an upper bound on $\mathcal H(1,1-\sigma,1-\sigma)$ in terms of the lower bound available for $\mathcal H(t,1,1)$. We give the comparison carefully. Proposition 3.1 of~\cite{ACMV} concerns cones. Only one direction of its argument is needed here and we need it in the original space.
+
+\subsection{Optimizing polynomial lengths at fixed points}
+In this subsection only, logarithmic values use natural logarithms. Fix an output point $P$ and a list of input points $Z_i$, $i\in I$. Let $D_I=\delta(P,(Z_i)_{i\in I})$. Consider the multilinear map which multiplies polynomials of degrees less than $m_i$ and returns the coefficient vector of the product. Its tensor has input factors at $Z_i$ and output factor at $P$. The \emph{profile} $\Pi_I(x)$ at positive lengths $x_i$ is the limit of the logarithmic value at $m_i=\lfloor nx_i\rfloor$ minus $D_I\ln n$ as $n$ tends to infinity. Use decreasing limits at the boundary.
+
+We recall the fixed-position ingredients of~\cite[Sections 3.1--3.5]{ACMV}. We specify their hypotheses since the distinction between scaling the lengths and scaling the points matters here.
+\begin{itemize}
+\item The profile exists, is upper semicontinuous, is bounded above by $D_I\ln\sum_i x_i$, and satisfies $\Pi_I(cx)=\Pi_I(x)+D_I\ln c$ for $c>0$. For positive fees $f_i$ maximize $\Pi_I(x)-f\cdot x$. An optimum exists by the upper bound and semicontinuity. Optimizing on its ray gives $f\cdot x=D_I$. If $D_I=0$ use zero lengths.
+\item For nonnegative lengths $x$ on $I$ and $(y,w)$ on the longer list $I,J$, there exists $0\le z\le x$ with $\sum_{i\in I}z_i\le\sum_{j\in J}w_j$ such that
+\begin{equation}\label{eq:exchange}
+ \Pi_I(x)+\Pi_{I,J}(y,w)
+ \le\Pi_{I,J}(x-z,w)+\Pi_I(y+z).
+\end{equation}
+This is the exchange inequality of~\cite[Lemma 3.2, (3.1)]{ACMV}. If the fees on $I$ agree in both problems, the total payment is unchanged under exchange. Consequently, whenever both original vectors are optimal, the two new ones are also optimal. In particular, from the optimizer $(y,w)$ the payment on $I$ is at most $D_I$, since $y\le y+z$.
+
+\item Suppose a distinguished input, the \emph{pivot}, has deletion loss $g_0=D_I-D_0>0$, where $D_0>0$ is the diagonal rate without it. Against fixed fees on the other inputs, at pivot fees $b_0<b_1$ we can take optimizing pivot lengths $u_0\ge u_1>0$ satisfying
+\begin{equation}\label{eq:pivot}
+              g_0(1/u_1-1/u_0)\le b_1-b_0 .
+\end{equation}
+\end{itemize}
+
+\para{Which steps hold in the original space}
+The cuts giving the profile limit and the linear substitutions transferring degrees between two products in~\eqref{eq:exchange} work at fixed factors~\cite[Sections 3.1--3.2]{ACMV}. Both sides of~\eqref{eq:exchange} use the same two centering rates. For a positive rate, $\exp(\operatorname{val}(T;S)/\delta(S))$ is additive on direct sums by Section~\ref{sec:spectral}. Grouping repeated positions preserves this rule. In a grouped factor one can delete all mixed blocks, since a direct sum uses only the blocks with a common summand index. The inverse inclusion is also a local linear map.
+
+The concavity needed for~\eqref{eq:pivot} is that of $\exp(\Pi_I(y,1)/D_0)$ on segments with coordinatewise ordered endpoints. In~\cite[Section 3.4]{ACMV} the limiting argument for a large multiple of $y$ uses exchange, monotonicity and scaling of polynomial lengths. The polynomial filtration in their (3.3) uses restrictions, products and the direct sum rule at fixed positions. Ordered endpoints with zero coordinates follow by decreasing limits. The duplicate pivot argument of their Section 3.5 now gives their (3.4), our~\eqref{eq:pivot}. All of these operations leave the positions fixed. We do not use the equality in their (3.2), whose reverse direction requires dilation of positions. Lemma~\ref{lem:forward} below proves the direction needed here using convexity along segments.
+
+To see the last implication explicitly, introduce a cheaper duplicate of the pivot and use exchange. The more expensive copy gets length zero because lengths at the same point merge. The other lengths can thus be chosen with $x_0\le x_1$, the subscript giving the fee choice. The two optimality inequalities give $u_0\ge u_1$, and exchange against the deleted list gives $b_j u_j\ge g_0$. In particular $x_0/u_0\le x_1/u_1$. On this segment,
+\[
+ \Pi_I(x,u)-f_{\rm old}\cdot x-g_0\ln u
+ =D_0\ln\!\left(u\exp\big(\Pi_I(x/u,1)/D_0\big)\right)-f_{\rm old}\cdot x
+\]
+is concave. Indeed multiplying a concave function of $x/u$ by $u$ preserves concavity on the indicated segment, and $\ln$ is concave and increasing. If $u_0>u_1$, the chord slope in $u$ lies between $b_0-g_0/u_0$ and $b_1-g_0/u_1$ by optimality at the endpoints. This proves~\eqref{eq:pivot}. Equal lengths give it immediately.
+
+\begin{lemma}[Forward comparison]\label{lem:forward}
+If $u$ is an optimizer on the original list with positive fees $f$ and $c=\min_i f_i$, then
+\[
+               \delta(P,((c/f_i)Z_i)_{i\in I})\le c\sum_i u_i ,
+       \qquad \lambda Z_i=[P,Z_i]_\lambda .
+\]
+\end{lemma}
+\begin{proof}
+Adjoin one position $\lambda Z_i$ at fee $\lambda f_i$ for $0<\lambda\le1$. The diagonal rate stays fixed by convex hull insertion. For fixed positive lengths the centered logarithmic value minus payments is convex in $\lambda$, by joint convexity, and so is its limit. At zero the added factor is local to the output, meaning that the two are grouped at $P$. Its coefficients can be supplied by an output linear map from the old product, and fixing it to the constant polynomial recovers that product. At one the two lengths at $Z_i$ merge by addition in the limit. Indeed the linearization of the two-input multiplication onto length $m+n-1$ has a linear right inverse, by choosing one factorization of each monomial. Payments merge as well.
+
+Thus at either endpoint the objective is at most the old maximum. Interpolate and take decreasing limits at boundary lengths. Restricting the added input to the constant polynomial gives the reverse inequality at added length zero. Consequently the old optimizer extends by zero.
+
+Insert all the positions $(c/f_i)Z_i$ this way. Exchange an optimizer $x$ on the new positions alone against $(0,u)$ on the combined list. This gives an optimizer $z\le x$ on the new list with $\sum z_i\le\sum u_i$. Equal payments at positive fees give $z=x$. All new fees are $c$, proving the claim.
+\end{proof}
+
+\subsection{A bound valid on an interval}
+Fix $0<\tau<1$, put $t=1-\tau$, and define
+\[
+  g_*=1-\delta(P,B,C),\qquad d_*=(1-\mathcal H(t,1,1))/\tau .
+\]
+The subscript distinguishes the deletion loss from the bucket width $g$. The point $P$ and the shortening $t$ stay fixed throughout. We have $d_*\ge g_*\ge0$. To prove this and get the quantitative comparison, take $A$ as pivot, with fees $b_1=1/t$, $b_0=1-\sigma$ for $0<\sigma<1$, and all other fees one. Denote the two pivot payments by $p_1=b_1u_1$, $p_0=b_0u_0$. Exchange bounds the payment of the other inputs by their rate without the pivot. Since the total payment is one, Lemma~\ref{lem:forward} gives
+\[
+\begin{aligned}
+  \mathcal H(t,1,1)&\le 1-p_1+tp_1=1-\tau p_1,\\
+  \mathcal H(1,1-\sigma,1-\sigma)&\le(1-\sigma)(1-p_0)+p_0=1-\sigma+\sigma p_0 .
+\end{aligned}
+\]
+In particular $g_*\le p_1\le d_*$. Different choices of $\sigma$ may use different optimizers, even at the same high fee. Only $g_*$ and $d_*$ must be common to all comparisons. If $g_*=1$ both other points coincide with $P$ and $p_0=p_1=d_*=1$.
+
+For $g_*>0$ and $l\le d_*/g_*\le h$ with $1\le l<h$, put
+\[
+ \alpha=1-t(1-\sigma),\qquad
+ \lambda=\frac{1-\alpha}{(1-\alpha l)(1-\alpha h)},\qquad
+ \kappa=\lambda\alpha lh .
+\]
+Use only $\sigma$ with $\alpha h<1$. For $0<g_*<1$, substituting $u_i=p_i/b_i$ in~\eqref{eq:pivot} and multiplying by $p_0p_1/b_1$ gives
+\[
+ g_*(p_0-p_1)\le\alpha p_1(p_0-g_*),
+ \qquad \alpha=1-b_0/b_1 .
+\]
+This also holds for $g_*=1$. Thus $p_0/g_*$ is bounded by the increasing function $(1-\alpha)x/(1-\alpha x)$ at $x=p_1/g_*$, hence at $x=d_*/g_*$. Its upper chord on $[l,h]$ is $\lambda x-\kappa$. Indeed after clearing the three positive denominators the difference is $(1-\alpha)\alpha(x-l)(h-x)$. We obtain
+\begin{equation}\label{eq:chord}
+ \mathcal H(1,1-\sigma,1-\sigma)
+       \le 1-\sigma+\sigma(\lambda d_*-\kappa g_*) .
+\end{equation}
+On the last interval $[l,\infty)$, which also includes the case $g_*=0$, we use only $d_*-lg_*\ge0$.
+
+\subsection{Combining the transfers}
+For one interval choose planar points $q_0,\ldots,q_m$ and
+$1=\sigma_0>\cdots>\sigma_{m+1}=0$. Use $m=0$ on the last interval. Reserve $h_B\in[0,E]$ of the edge opposite $B$ and all $R$ of the edge opposite $C$. Choose $y_i,w_i\ge0$ with totals at most $h_B,R$, respectively, and choose $\xi\ge0$. In the next display unindexed sums are from $1$ to $m$. Use $\lambda_i,\kappa_i$ from~\eqref{eq:chord} for $\sigma_i$ and set
+\[
+\begin{aligned}
+ G_i&=\MM(\|q_i-q_{i-1}\|,y_i,w_i),\\
+ J_*&=(\tau\xi l+\textstyle\sum\sigma_iG_i\kappa_i)/2,
+ & W_*&=\xi+\textstyle\sum\sigma_iG_i\lambda_i/\tau,\\
+ A_*&=a+E-h_B,\\
+ B_*&=J_*+\textstyle\sum_{i=0}^m(\sigma_i-\sigma_{i+1})b(q_i)
+                  +\textstyle\sum\sigma_i w_i,\\
+ C_*&=E-h_B+J_*+\textstyle\sum_{i=0}^m(\sigma_i-\sigma_{i+1})c(q_i)
+                  +\textstyle\sum\sigma_i y_i .
+\end{aligned}
+\]
+Write $\mathbf w=(A_*,B_*,C_*)$ and $f'=(tf_A,f_B,f_C)$ with $f$ from~\eqref{eq:station}.
+\begin{prop}\label{prop:price}
+The quantity in~\eqref{eq:format} is at most
+\begin{equation}\label{eq:price}
+\begin{aligned}
+ \PP={}&\MM\left(\|q_m\|+J_*,h_B-\textstyle\sum y_i,R-\textstyle\sum w_i\right)\\
+ &+\textstyle\sum(1-\sigma_i)G_i-2J_*+W_*
+    +\sum_{j\in\{A,B,C\}}\Pos{\mathbf w_j-W_* f'_j}.
+\end{aligned}
+\end{equation}
+\end{prop}
+\begin{proof}
+Apply Lemma~\ref{lem:transfer} from $0$ to $q_m$ at the original triple. This costs $\|q_m\|s_A$. Bound the unreserved edge by $(E-h_B)(r_A+r_C)$. Now take $i=m,\ldots,1$ in order. Move $B,C$ from fractions $1-\sigma_{i+1}$ to $1-\sigma_i$. At fixed radial weights the triangle inequality charges at most
+\[
+        (\sigma_i-\sigma_{i+1})(b(q_i)r_B+c(q_i)r_C).
+\]
+Transfer from $q_i$ to $q_{i-1}$ at this shortened triple. Bring the edge amounts $y_i,w_i$ from their original locations to this triple, costing at most $\sigma_i(y_i r_C+w_i r_B)$. By~\eqref{eq:mm} the three edges together now cost at most $G_i\mathcal H(1,1-\sigma_i,1-\sigma_i)$, since inserting $P$ can only increase the rate. At the end evaluate the remaining radial objective at $P$, giving the $i=0$ term and $a r_A$.
+
+In particular, $y_i$ is on the edge opposite $B$, joining $A$ to $C$, so its movement costs $\sigma_i y_i r_C$. Similarly $w_i$ moves with $B$. With $\Delta_i=\sigma_i-\sigma_{i+1}$, we have bounded~\eqref{eq:format} by
+\begin{equation}\label{eq:before-chord}
+\begin{aligned}
+ &\|q_m\|s_A+(h_B-\textstyle\sum y_i)s_B+(R-\textstyle\sum w_i)s_C\\
+ &\quad +(E-h_B)(r_A+r_C)+a r_A\\
+ &\quad +\sum_{i=0}^m\Delta_i\big(b(q_i)r_B+c(q_i)r_C\big)
+        +\sum_{i=1}^m\sigma_i(w_i r_B+y_i r_C)\\
+ &\quad +\sum_{i=1}^m G_i\mathcal H(1,1-\sigma_i,1-\sigma_i).
+\end{aligned}
+\end{equation}
+Apply~\eqref{eq:chord} to the last line and add the nonnegative quantity $\tau\xi(d_*-lg_*)$. The terms in $g_*,d_*$ become
+\[
+ -2J_*g_*+W_*(1-\mathcal H(t,1,1)).
+\]
+Since $J_*\ge0$ and $g_*=1-\delta(P,B,C)$, the \emph{upper} half-perimeter bound gives $-2J_*g_*\le-2J_*+J_*(r_B+r_C+s_A)$. Pay for the three remaining original edges by~\eqref{eq:mm}. The variable part left is $\mathbf w\cdot r-W_*\mathcal H(t,1,1)$. Here $W_*\ge0$, so we use the \emph{lower} bound~\eqref{eq:station} for $\mathcal H(t,1,1)$. Maximizing each remaining linear term over $0\le r_j\le1$ gives the positive parts in~\eqref{eq:price}.
+\end{proof}
+Every spectral point falls in one of the intervals. Consequently the maximum of~\eqref{eq:price} over a covering set of intervals bounds the logarithm to base $N$ of the asymptotic rank. Only the lower estimate~\eqref{eq:station} was made in a tangent cone.

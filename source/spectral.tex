@@ -1,0 +1,95 @@
+\section{Bounding the cost of shared indices}\label{sec:spectral}
+It remains to prove that evaluating the signed sums fits our time bound. We give the geometric argument separately because treating~\eqref{eq:tensor} as an arbitrary tensor of its dimensions would lose information. Here is how much the two equalities in~\eqref{eq:two-labels} matter. For the format $(X,Y,X)$ alone, the universal estimate of~\cite[Theorem 1.2]{ACMV} gives the diameter of the circumcircle of the triangle with these sides, since $Y<\sqrt{2}X$ and the triangle is acute. With our parameters this gives
+\[
+ \frac{2X^2}{\sqrt{4X^2-Y^2}}\simeq1.686422520435,\qquad
+ 2-D-(u-\ell)\simeq1.684933047286 .
+\]
+The second number is the budget before paying for the suffix. The first is an upper bound that exceeds this budget. To obtain a sufficiently small bound we will charge the shared labels separately from the private indices.
+
+\subsection{Spectral preliminaries}
+Use the algebraic closure of the coefficient field for the rank bound. A \emph{restriction} applies a linear map in each factor of a tensor. A \emph{direct sum} uses disjoint index blocks in every factor. A \emph{spectral point} is a nonnegative function on tensors with a fixed set of factor labels that is monotone under restrictions, additive on direct sums, multiplicative on Kronecker products, zero at zero and one at nonzero rank-one tensors. Strassen's theorem~\cite{Str,WZ} identifies asymptotic rank with the maximum over spectral points. We recall the geometric form of the additional results we use, following~\cite[Sections 2--3]{ACMV} and~\cite{AMV}. Their ingredients include the midpoint and spectral extension results of~\cite{Claude,Open}. See also~\cite{Zhou}.
+
+Fix one spectral point $\phi$. Write $A,B,C$ locally for its three positions, in the order first input, output, second input. They lie in a complete $\operatorname{CAT}(0)$ space with distance $d$. Here $\operatorname{CAT}(0)$ means a geodesic metric space with squared distance satisfying
+\[
+ d(z,[x,y]_t)^2\le (1-t)d(z,x)^2+t d(z,y)^2-t(1-t)d(x,y)^2 ,
+\]
+where $[x,y]_t$ is the point at fraction $t$ on the segment. A convex set contains the segment between any two of its points. The closed convex hull is the smallest closed convex set containing the given points. We use the following facts about these spaces~\cite{BH}. Projection onto a nonempty closed convex set sends a point to its unique nearest point and does not increase distances. A nested sequence of bounded nonempty closed convex sets has nonempty intersection. The tangent cone at a point is obtained by taking initial velocities of geodesics with distance the limit of distances at time $t$ divided by $t$, then completing. The angle between unit directions is defined by the cosine law there. The first variation formula says that moving at unit speed from $P$ changes the distance to a fixed point $Q\ne P$ at initial rate $-\cos\theta$, where $\theta$ is the angle to the ray toward $Q$. For $Q=P$ that rate is one. Two rays with angle less than $\pi$ in the tangent cone span a Euclidean sector. The following properties are the spectral inputs.
+
+\begin{enumerate}
+\item For a finite list $S$ of positions there is a compatible logarithmic value $\operatorname{val}(T;S)$ of a nonzero tensor placed on them. At the original labels $\operatorname{val}(T;A,B,C)=\ln\phi(T)$. Group factors at repeated positions into a single factor. Write $\delta(S)$ for the value of the diagonal tensor $\sum_{i=1}^m\bigotimes_{a\in S} e_i$ divided by $\ln m$ for $m>1$, with $e_i$ the standard basis. The ratio is independent of $m$. When $\delta(S)>0$ the value is $\delta(S)\ln\phi_S(T)$ for a spectral point on the grouped list. The point $\phi_S$ depends on the list. In particular we need compatibility under inserting trivial factors, without identifying the spectral points on different lists. At one position it is zero. Values add on products and are jointly convex along geodesics. They are unchanged by inserting trivial factors. In particular $\delta(A,B,C)=1$, $\delta(A,B)=d(A,B)$, and adding positions in the closed convex hull does not change $\delta$. Deletion can only decrease it.
+\item For a triple of points the diagonal rate is at most half the perimeter~\cite[(2.3)]{ACMV}. The tangent cone has compatible values, homogeneous under simultaneous dilation, and the tangent diagonal rate on the initial velocities is at most the original one by convexity.
+\item At the root of a tangent cone let $e'_i$ be three unit directions, with positive weights $z_i$. They are \emph{stationary} if $\sum_i z_i\cos\angle(e'_i,U)\le0$ for every unit direction $U$. Choose planar unit vectors $v_i$ with $\sum_i z_iv_i=0$. For any three nonnegative radii $r_i$, the tangent rate at the root and $r_ie'_i$ is at least half the perimeter of the triangle with vertices $r_iv_i$~\cite[Theorem 2.2]{ACMV}.
+\end{enumerate}
+Except in the polynomial optimization in Section~\ref{sec:comparison} we divide the logarithmic values by $\ln N$ when pricing dimensions expressed as powers of $N$.
+
+\subsection{Separating edge and radial costs}
+Write $s_A=d(B,C)$, $s_B=d(C,A)$, $s_C=d(A,B)$ and $\mathbf s=(s_A,s_B,s_C)$. For nonnegative edge widths $\mathbf h$ let $x\ge y\ge z$ be their decreasing rearrangement and set
+\[
+          \MM(\mathbf h)=x+y+\frac{\Pos{z(x+y)-xy}^2}{4xyz},
+\]
+where the fraction is zero if $z=0$. A product of three independent edge identities is a rectangular matrix multiplication tensor. Uzna\'nski~\cite{Uzn} obtained the rectangular bound in characteristic zero using the polynomial method for matrix multiplication~\cite{OpenMM}. By the all-fields version~\cite[Theorem 1.2]{ABZ}, at \emph{any} triple of positions with opposite distances $\mathbf s$,
+\begin{equation}\label{eq:mm}
+              \mathbf h\cdot\mathbf s\le\delta(A,B,C)\MM(\mathbf h).
+\end{equation}
+Indeed, clear denominators for rational widths, take powers, and pay for the rank decomposition by a full diagonal at that triple. Continuity gives real widths. The function is coordinatewise nondecreasing. In the active region it equals $(xy+yz+zx)^2/(4xyz)$, whose partial derivative in $x$ has the sign of $x(y+z)-yz$, and likewise for the other variables.
+
+For a triple of nonnegative radial weights let
+\[
+ \mathcal F(a,b,c)=\inf_P\{a\,d(P,A)+b\,d(P,B)+c\,d(P,C)\}.
+\]
+The infimum is achieved in the closed convex hull by projection and the nested sublevel set property of bounded closed convex sets in complete $\operatorname{CAT}(0)$ spaces. Put $E=L/2$, $R=H/2$ locally in Sections~\ref{sec:spectral}--\ref{sec:comparison}, with $H,L$ from Table~\ref{tab:widths}. Then the logarithmic spectral value of the tensor before the suffix is at most
+\begin{equation}\label{eq:format}
+ E s_B+R s_C+\mathcal F(a,b,c),\qquad
+             a=X-E-R,\quad b=Y-R,\quad c=X-E .
+\end{equation}
+To see this, supply each private index in~\eqref{eq:private} by an identity between its factor and an auxiliary point $P$. Supply each shared index by a diagonal on $P$ and the two corresponding factors. Contract the auxiliary indices at $P$ against the unrestricted array $C_{\lambda,i,j,k,\omega}$ in~\eqref{eq:two-labels}. If $P$ coincides with a terminal the local map retains the terminal's indices. Write $r_i=d(P,i)$ for each terminal $i$. The half-perimeter bound charges the character and the piece, respectively, at most
+\[
+ \tfrac L2(s_B+r_A+r_C),\qquad \tfrac H2(s_C+r_A+r_B).
+\]
+The private indices add $(X-L-H)r_A+(Y-H)r_B+(X-L)r_C$. Collecting coefficients and minimizing over $P$ proves~\eqref{eq:format}. Figure~\ref{fig:shared} shows why we will change the radial weights.
+\input{figures/shared}
+
+\subsection{Transferring a radial charge}
+Take Euclidean vectors $U,V$ of lengths $b,c$ at distance $a$. The strict triangle inequalities are checked in the certificate. Write $b(q)=\|U-q\|$, $c(q)=\|V-q\|$.
+\begin{lemma}\label{lem:transfer}
+For any two points $q,q'$ of the plane,
+\[
+ \mathcal F(a,b(q),c(q))\le
+       \|q-q'\|s_A+\mathcal F(a,b(q'),c(q')) .
+\]
+\end{lemma}
+\begin{proof}
+Along a segment the minimized objective is Lipschitz since the minimizing points lie in a bounded hull. At a differentiability point other than $U,V$, hold a minimizer $Q$ fixed. Its objective $F_Q(q)=a\,d(Q,A)+b(q)d(Q,B)+c(q)d(Q,C)$ is an upper bound attaining equality, so its derivative along the segment is the derivative of the minimum. The gradient of this fixed objective is
+\[
+        d(Q,B)\frac{q-U}{b(q)}+d(Q,C)\frac{q-V}{c(q)} .
+\]
+It has norm at most $s_A$. This is immediate if $Q=B$ or $C$. Otherwise let $\theta$ be the angle between the two rays from $Q$ to $B,C$ and $\psi$ the angle between $q-U,q-V$. First variation at the minimum bounds the weighted sum of the two directional cosines toward $B,C$ by $a$ in every direction, even when $Q=A$. This inequality extends from initial directions of geodesics to all unit directions in the tangent cone by density and continuity. Test the direction of the weighted sum of the two unit rays with weights $b(q),c(q)$ in the Euclidean sector they span in the tangent cone. Thus
+\[
+ b(q)^2+c(q)^2+2b(q)c(q)\cos\theta\le a^2
+             =b(q)^2+c(q)^2-2b(q)c(q)\cos\psi.
+\]
+Opposite rays satisfy the conclusion directly. Hence $\cos\psi\le-\cos\theta$. It follows that
+\[
+ \|\nabla F_Q(q)\|^2
+ \le d(Q,B)^2+d(Q,C)^2-2d(Q,B)d(Q,C)\cos\theta
+ \le d(B,C)^2=s_A^2 .
+\]
+The second inequality holds because passing to the tangent triangle at $Q$ contracts distances. Integration along the segment proves the claim.
+\end{proof}
+
+\subsection{One center for all transfers}
+Fix positive $z_A,z_B,z_C$ satisfying strict triangle inequalities, and choose $P$ minimizing the $z$-weighted sum of distances to $A,B,C$ in their closed convex hull. This $P$ stays fixed even though the minimizer $Q$ in Lemma~\ref{lem:transfer} may vary. Let $r_i=d(P,i)$ for $i=A,B,C$. Pair distances are at most one by monotonicity. Each closed unit ball centered at a terminal contains all three terminals and is convex, so it contains $P$. Thus $0\le r_i\le1$. For $0\le t\le1$ write $ti=[P,i]_t$ and
+$\mathcal H(x,y,z)=\delta(P,xA,yB,zC)$.
+Choose planar unit vectors $v_i$ balancing the weights, as in the stationary comparison. For $r'=(tr_A,r_B,r_C)$,
+\begin{equation}\label{eq:station}
+ \mathcal H(t,1,1)\ge\tfrac12\sum_{i<j}\|r'_iv_i-r'_jv_j\|\ge f\cdot r'.
+\end{equation}
+Indeed first variation gives stationarity of the directions at $P$ when all radii are positive. Apply the tangent comparison at the shortened radius. If one radius is zero, first variation bounds the angle of the remaining rays below by their balancing angle, as in Lemma~\ref{lem:transfer}. In this case the rate on the tangent triangle with the root equals its half-perimeter~\cite[Lemma 4.1]{ACMV}. A single remaining ray contributes its length.
+
+For the last inequality of~\eqref{eq:station} choose positive trial radii $p_i$. Dot each variable edge with $(p_iv_i-p_jv_j)/d_{ij}$ where $d_{ij}\ge\|p_iv_i-p_jv_j\|$. Half the sum gives $f\cdot r'$ with
+\[
+ f_i=\frac12\sum_{j\ne i}\frac{p_i-p_j(v_i\cdot v_j)}{d_{ij}},\qquad
+ v_i\cdot v_j=\frac{z_k^2-z_i^2-z_j^2}{2z_i z_j}
+                \quad(\{i,j,k\}=\{A,B,C\}).
+\]
+A trial edge of norm at most one is valid regardless of the sign of its dot product.

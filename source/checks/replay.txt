@@ -1,0 +1,105 @@
+--- check_reduction.py
+40 seeds, 880 target positions
+{'false_triples': 2560, 'new_singletons': 2936, 'products': 319, 'repeat_reports': 5601, 'stale': 103091}
+PASS
+--- check_flag.py
+F_3^1, 5 functions, 3 positive off zero, all 1 cuts PASS
+F_3^2, 5 functions, 3 positive off zero, all 2 cuts PASS
+F_3^3, 5 functions, 3 positive off zero, all 3 cuts PASS
+F_3^4, 5 functions, 3 positive off zero, all 4 cuts PASS
+F_3^5, 5 functions, 3 positive off zero, all 5 cuts PASS
+--- check_join.py
+8 seeds, 216 offset cells, 27 affine prefix choices and 81 suffix choices per seed
+reports and diagnostics {'corrections': 50, 'dirty': 30, 'equal_address': 6156, 'noncanonical': 19503, 'nonpreferred': 1554, 'raw': 22527, 'unowned_donor': 20, 'unowned_receiver': 1296}
+PASS
+--- walkthrough.py
+worked example (3, 1, 5, 8) (4, 1, 5, 9) (4, 5, 7, 9)
+suffix bin 6 6
+row and suffix tests 681472 hits 440 unequal 440 disagreements 0
+for a coefficient of -1 and weights 2,-3, subtract 6
+--- log_boundary.py
+Input just above sqrt(2) has first log bit 1, lower approximation has bit 0
+Exact difference (1/2 - lower approximation) times 2^78 = 1
+The lower and upper approximations bracket 1/2. The first bit can change.
+--- check_counts.py
+Orbit sizes [1, 9, 36, 12, 72, 72, 54, 72, 12, 54, 72, 36, 9, 1]
+
+Part A
+R+T-X                          1.700030507275551E-11
+S-I-g                          1.700030960081316E-11
+h_R-H                          1.066720898760470E-1
+h_S-I-H                        1.700010353830352E-11
+orbit credit excess            4.510280365336085E-18
+fixed words                    2.750128004799813E-1
+same raw row (paper)           1.858003904630960E-1
+same raw row (direct)          2.447539445922303E-1
+private                        2.593495637729885E-1
+collision entropy              6.885385499428956E-2
+views, unchanged               4.000816386044185E-13
+views, changed                 4.001258914379936E-13
+completions, unchanged         4.256725899854884E-2
+completions, changed           6.499460181842244E-12
+
+Part B
+R+T-X                          1.699989605399442E-11
+S-I-g                          1.700019896498918E-11
+h_R-H                          1.065216441669179E-1
+h_S-I-H                        1.700013545384143E-11
+orbit credit excess            2.834328008089246E-17
+fixed words                    2.750141955547446E-1
+same raw row (paper)           1.857987381236470E-1
+same raw row (direct)          2.447521701757188E-1
+private                        2.593974210365732E-1
+collision entropy              6.890111828220436E-2
+views, unchanged               4.001206324527153E-13
+views, changed                 4.000892929447614E-13
+completions, unchanged         4.256876072576464E-2
+completions, changed           5.000727136652166E-13
+
+Exceptional completions, savings before the 2.3e-8 reserve
+endpoint 1, alpha 0.3          1.811172739408240E-3
+endpoint 1, alpha 0.4          4.860879019026564E-5
+endpoint 2, alpha 0.4          5.333354265178759E-5
+    A full 0.008834540884954267, zero 0.006995748225632061
+    without the visible tilt -1.086535796414484E-5
+endpoint 2, alpha 0.4370       1.021349022605940E-7
+    A full 0.008834704331192725, zero 0.006860237938673896
+    without the visible tilt -1.032586845304408E-5
+endpoint 3, alpha 0.4370       2.371011069336228E-8
+endpoint 3, alpha 0.5          1.628015299929672E-5
+endpoint 4, alpha 0.5          2.453663738094949E-5
+endpoint 4, alpha 0.6          1.869882224269634E-4
+endpoint 5, alpha 0.6          2.930014203147982E-4
+endpoint 5, alpha 1            1.722854752497727E-2
+Fallback left rate            1.67677279556050362
+All checked inequalities hold in this numerical cross-check.
+
+Sensitivity experiment only. Uniform rows at each weight, all other data fixed.
+A negative margin means the corresponding estimate misses its target.
+
+Part A
+views, unchanged              -8.526455728865340E-9
+views, changed                -6.925844022743215E-10
+completions, unchanged         4.256725861605573E-2
+completions, changed          -3.762711673639874E-10
+
+Part B
+views, unchanged              -8.117403121367531E-9
+views, changed                -6.612638011473249E-10
+completions, unchanged         4.256876036120488E-2
+completions, changed          -3.643433236210545E-10
+--- check_prices.py
+Dimension-only estimate 1.686422520435 exceeds budget 1.684933047286
+left endpoint 1       steps  40  ceiling 1.684933026991819834
+left endpoint 1.468   steps 240  ceiling 1.684933047278271501
+left endpoint 1.4696  steps 480  ceiling 1.684933047285593337
+left endpoint 1.4699  steps 480  ceiling 1.684933047284834536
+left endpoint 1.4702  steps 240  ceiling 1.684933047275628080
+left endpoint 1.4715  steps 120  ceiling 1.684933047123864471
+left endpoint 1.474   steps  40  ceiling 1.684933046397920202
+left endpoint 1.48    steps  40  ceiling 1.684933041791274425
+left endpoint 1.49    steps   0  ceiling 1.684931831262920134
+With suffix, rounded upward to 24 places 1.814566046702177403606739
+Minimum margin to 2-D, rounded down to 24 places 122596393261e-24
+Total with implementation losses 1.814566046702540728302336
+PASS

@@ -1,0 +1,206 @@
+\section{Counting the views and completions}\label{sec:estimates}
+We prove the remaining estimates of Lemma~\ref{lem:lists}. All site calculations are local. We first count over a block with all displacements and then apply Lemma~\ref{lem:flag}. For one part we suppress its subscript. In the formulas below a bound on a sum in one part is normalized by the proportion of that part.
+
+\subsection{Two averages over masks}
+For a fixed receiver mask $I_i$ and row pattern $x$, write $J'=\pi I_j$, $d=|I_i\cap J'|$, $h=k_i-d$, $e=k_j-d$ and $a=|x\cap(J'\setminus I_i)|$. Here $a$ counts the prescribed ones on the donor-only positions. Given a trial probability vector $t_j$ on donor source weights define
+\[
+ D_V=\sum_{l=0}^{d}\binom dl\,\frac{t_j(a+l)}{\binom{k_j}{a+l}} .
+\]
+It is the probability of matching the $e$ prescribed bits if we sample a donor source of law $t_j$ uniformly within weight. For B also use a positive receiver source score $\lambda_i$ and define
+\[
+ D_P=2^e\sum_{l=0}^{d}\binom dl\frac{t_j(a+l)}{\binom{k_j}{a+l}}
+                  \sum_{r=0}^h\nu_h(r)\lambda_i(l+r).
+\]
+There are $h$ hidden bits here. We would normally multiply by $2^h$ to turn their average into a sum. Within each part the receiver and donor class counts agree. Consequently
+\[
+          \prod_{\rm sites}2^{e-h}
+                 =\prod_{\rm sites}2^{k_j-k_i}=1 .
+\]
+We may therefore replace $2^h$ by $2^e$ before dropping the class quotas. This equality need not hold at a single site. For any such local function $D'$ put, for positive multipliers $z_i$,
+\begin{align*}
+ O(D')&=-\sum_{i,x}m_i R_i(|x|)\rho_i(x)
+                           \log\E_\tau D'(i,i,x,\tau),\\
+ C(D';z)&=-\sum_{i,x}m_i R_i(|x|)\rho_i(x)
+              \log\left(\sum_j\frac{m_j z_j}{M z_i}\E_\pi D'(i,j,x,\pi)\right),\\
+ A(t)&=\sum_i m_i\KL(p_i\Vert t_i).
+\end{align*}
+The first expectation is over the nine translations and the second over uniform affine bijections. Use these to define the savings
+\[
+ O_V=O(D_V(t^{(1)}))-A(t^{(1)}),\qquad
+ C_V=C(D_V(t^{(2)});z)-A(t^{(2)}).
+\]
+In B use in addition
+\[
+ C_{\rm B}=\sum_{i,b}m_i p_i(b)\log\lambda_i(b)
+                 + C(D_P(t^{(3)});z')-A(t^{(3)}).
+\]
+The trial laws are \code{alt1}, \code{alt2}, \code{alt3}, the multipliers \code{Y}, \code{trial_y} and the scores \code{densities} in \code{laws.json}.
+
+\begin{lemma}\label{lem:local}
+For nonzero block displacements the following are upper rates for the expected numbers summed over tags and displacements, using aggregate parameters unless a part is specified.
+\[
+\begin{array}{@{}lll@{}}\toprule
+ &\text{Unchanged tag}&\text{Changed tag}\\\midrule
+\text{Views without guesses}&R+S+v-O_V&T+R+S+v-C_V\\
+\text{Tested completions}&R+F+v&
+ T+R+S+v-r_{\rm A}(I_{\rm A}+C_{\rm A})-r_{\rm B} C_{\rm B}\\\bottomrule
+\end{array}
+\]
+Here $C_{\rm A}$ is the logarithmic saving per unit of part A obtained by weighting the donor by a positive function of its source weight and total weight. Equation~\eqref{eq:score} gives the formula. The view rates are at most $X+g$, and the completion rates are at most $X+1$.
+\end{lemma}
+\begin{proof}
+Before choosing inverses, sum over all legal receiver rows. The number per tag has rate $R$. For each donor weight vector satisfying its marginal quotas, every refinement into a particular donor source string has probability $N_0^{-S-A(t)+o(1)}$ under the product sampling rule, using both parts. We may consequently drop the donor quotas after paying the inverse probability. For views, agreement with the receiver row contributes the factor $D_V$ at a site. At unchanged tags there are $N_0^{v-T+o(1)}$ displacements for each tag and the translations are independent in expectation. The prescribed row frequencies give the logarithms in $O$. At changed tags sample donor labels independently in each part with probabilities $m_j/M$ and condition on their quotas. The probability of the quotas is inverse polynomial in $\log N_0$ by multinomial counting. Insert the ratios $z_j/z_i$, whose product on the quotas is one, before dropping the conditioning. Independent affine frames now give $C$. These arguments yield both view bounds.
+
+For completions at unchanged tags, allow all $F$ units of source bits. At changed tags in B, a receiver satisfying its marginal source quotas has the prescribed product of scores $\lambda_i$. Weight by these scores and divide by the prescribed product before relaxing the test. Summation over the hidden assignments then gives $D_P$ and the claimed saving $C_{\rm B}$.
+
+In A we exploit the joint receiver weights and the extra donor histogram. Use the positive source and total scores $e_j(b),f_j(k)$ in \code{donor.json}. Every completion passing the tests has the same normalized donor log score, up to the rounding of the quotas. Indeed $\log(e_j(b)f_j(k))=\log e_j(b)+\log f_j(k)$. The donor source marginal fixes the first sum, and the donor total marginal fixes the second. We may thus compute the prescribed value from $J_j$ even when the donor joint histogram has not been checked. It is
+\[
+        A_0=\sum_{j,w,b}m_j J_j(w,b)\log(e_j(b) f_j(w+b)).
+\]
+For a full nine-bit word $W$ of weight $k$ let $O(W)$ be its affine orbit. Under an independent donor class and frame the mean score is
+\[
+ G(W)=\sum_j \frac{m_j}{M} f_j(k)
+             \frac{\sum_{V\in O(W)} e_j(|V\cap I_j|)}{|O(W)|}.
+\]
+This follows from uniformity on the orbit. As above, conditioning on the class quotas costs a subexponential factor in the block length. Fix the receiver weight sequences of types $J_i$. Choose row patterns with law $\rho_i$ and source patterns uniformly at the specified weights. The row quotas give equal probabilities to the allowed row refinements. Pay their inverse probabilities before dropping the quotas. Counting the weight sequences as well gives rate $R+S-I$ in this part. Multiplying by the donor score divided by the legal score saves
+\begin{equation}\label{eq:score}
+ C_{\rm A}= A_0-\sum_{i,w,b}m_i J_i(w,b)
+      \log\left(\sum_{\substack{x\subseteq I_i^c,\ |x|=w\\
+                                     y\subseteq I_i,\ |y|=b}}
+                \frac{\rho_i(x)G(x\cup y)}{\binom{k_i}b}\right).
+\end{equation}
+The average over patterns is inside the logarithm. Only the joint weights need to be known when these completions are enumerated. This proves the displayed bounds. The last comparisons are the direct inequalities checked per part in \code{check_sites.py}.
+\end{proof}
+
+At zero displacement each represented pair contributes one view and one completion, with rate at most $X+g$. Lemma~\ref{lem:flag} therefore gives rates $X+g-D$ and $X+1-D$ for the unreplicated views and tested completions on live tuples. This includes tuples having some zero components.
+
+\para{Equal addresses}
+Different assigned tags give different addresses. At a fixed tag, distinct raw row words agree in their private address coordinates with probability at most $N_0^{-(1-H-T)+o(1)}$ before inversion. For identical raw rows, on a site with a nonzero translation we impose at least $a_i=\lceil2(9-k_i)/3\rceil$ independent bit equalities. Indeed each selected position requires equality along an edge of a three-cycle and at worst all three edges give two independent equalities. The mean saving is at least
+\[
+ \sum_{Q,i}r_Q m_{Qi}\log\frac9{1+8\cdot 2^{-a_i}}>v-T .
+\]
+Also $1-H-T>v-T$. Summing unrestricted words for nonzero displacements at a fixed tag therefore costs at most rate $B$ including all tags, as does identity. These tests are preserved by the common translations. The flag gives $B-D$, proving part 4 of Lemma~\ref{lem:lists}.
+
+\subsection{How many exceptional completions are there?}\label{sec:tail}
+For an exceptional profile we still enforce the view restrictions of Section~\ref{sec:profiles}, including the actual pair in zero blocks. We omit the index, the partial-weight guesses and the completion histograms. We prove that the resulting larger set of completions is small by charging it to the failed endpoint test.
+
+\para{Turning a global failure into local weights}
+A profile is exceptional if \emph{one test fails on the whole tuple}. No particular block need be designated as the cause. Fix one of the ten tests $e=(\alpha,o,t)$, consisting of an endpoint, a direction word and a positive moment from \code{check_moments.py}. A local choice $z$ records a table, a tag, a displacement and the raw bits of a block. Write $L_e(z),R_e(z)$ for the factors of~\eqref{eq:left}--\eqref{eq:right} from this block, using $N_0$ in place of $N$ and retaining just its own positive part in~\eqref{eq:index}. The product of each of these factors over the blocks gives the corresponding bound for the full profile.
+
+For a displacement $\delta$ let $\mathcal Z(\delta)$ be the local choices passing the necessary view conditions, including the zero-displacement requirement. Define
+\[
+  w_e(\delta)=\sum_{z\in\mathcal Z(\delta)}
+     \left(\frac{L_e(z)^\alpha R_e(z)^{1-\alpha}}{N_0^{c_*}}\right)^t .
+\]
+If this test fails, the product of the summands over the chosen blocks exceeds one. Consequently
+\begin{equation}\label{eq:global-moment}
+ \#\{\text{exceptional live completions}\}
+  \le \sum_e\ \sum_{\boldsymbol\delta\ {\rm live}}\prod_{i=1}^s w_e(\delta_i).
+\end{equation}
+For each test it now suffices to bound the single-block total $\sum_\delta w_e(\delta)$ before selecting the flag. Lemma~\ref{lem:flag} then supplies the saving $D$ on the full tuple. We can reuse one layout and one flag without any independence assumption between blocks. If a test is computed with upper approximations incurring log error at most $\epsilon'\log N$, a reported failure implies failure of the exact test with $c_*-\epsilon'$ in place of $c_*$. This adds at most $t\epsilon'$ to the exponent below and can be made arbitrarily small.
+
+\para{The contribution of one group}
+Fix $e=(\alpha,o,t)$. For fixed tags and displacement sample independent fair bits for the entire receiver word outside its tag. Put
+\[
+ a_*=\alpha(1-r_{\rm A}H_{\rm A})+(1-\alpha)(B-T+u-\ell).
+\]
+To bound the sum defining $w_e$, take the mean over the raw bits, keeping the indicator of the view conditions when needed. Multiply back by the number of strings at the end. First compute the moment ignoring the positive part in~\eqref{eq:index}, and remove the factor $N^{ta_*}$. In a group the profile probability is at most $2^{-n'(D_l+D_r)}$. From~\eqref{eq:left}--\eqref{eq:right} the log contribution per site including that probability is at most
+\begin{equation}\label{eq:moment}
+ t(2\alpha-1)h+t\alpha E+t(1-\alpha)E'
+       -(1+t(1-\alpha))D_l-(1+t\alpha)D_r .
+\end{equation}
+Here $E'=E_r$ on right groups and zero on left groups. On left groups $E=\HH(\lambda)$. On right groups $E=\HH(\rho)$ in A and zero in B.
+
+\para{An entropy calculation}
+For a probability vector $q$ define $K_\beta(q)=(\sum_x q(x)^{1-\beta t/(1+t)})^{1+t}$. Let $q^*$ be proportional to those same powers. Then
+\[
+ \beta t\HH(z)-(1+t-\beta t)\KL(z\Vert q)
+       =\log K_\beta(q)-(1+t)\KL(z\Vert q^*).
+\]
+Abbreviate $K_\beta(\nu_j)$ by $K_\beta(j)$. On A right groups first project the visible divergence to the sum $a$, with raw law $\nu_{9-h}$. The identity and multiplicativity on product laws give the following upper factors $F_Q(i,d)$ per site, up to the polynomial number of types.
+\begin{equation}\label{eq:factor}
+\begin{array}{@{}lll@{}}\toprule
+ F_Q(i,d)/2^{t(2\alpha-1)h}&\text{Left}&\text{Right}\\\midrule
+ \mathrm A&K_\alpha(9-k_i)K_\alpha(d)&K_\alpha(9-h)K_{1-\alpha}(h)\\
+ \mathrm B&K_\alpha(d)&K_{1-\alpha}(h)\\\bottomrule
+\end{array}
+\end{equation}
+
+\para{Restoring the positive part}
+Each A group has an unused penalty of at least $\KL(\rho\Vert\rho^*)$ per site. On the left project the final divergence above to the sum, so $\rho^*$ is the convolution of the two powered laws. On the right it is the powered law of order $9-h$. Write $H_2(q)=-\log\sum q(x)^2$ for collision entropy. Raising probabilities to a power in $(0,1]$ and normalizing cannot decrease $H_2$ since the ordered initial partial sums only decrease. Convolution also cannot decrease it, by convexity of squared norm applied to translates. Thus $H_2(\rho^*)\ge H_2(\nu_{9-k_i})$ in both cases.
+
+Put $z=t\alpha<1/2$. Nonnegative divergence from the law proportional to $(\rho^*)^2$ gives $2\KL(\rho\Vert\rho^*)+\HH(\rho)\ge H_2(\rho^*)$. Consequently
+$\KL(\rho\Vert\rho^*)+z\HH(\rho)\ge z H_2(\rho^*)$.
+If $W$ is the expression inside one positive part of~\eqref{eq:index}, the missing factor is $2^{z[-W]_+}\le 1+2^{-zW}$. Use the unused penalties on the second term. Its remaining factor is bounded by
+\[
+ N_0^{zr_{\rm A}(H_{\rm A}-\sum_i m_{{\rm A}i} H_2(\nu_{9-k_i}))+o(1)}<1 ,
+\]
+using $H_2(\nu_j)=\log(4^j/\binom{2j}j)$ and the checked strict inequality. The cost of restoring all positive parts is at most two per block, up to vanishing rate losses.
+
+\para{Averaging over displacements}
+For each endpoint use its own positive multiplier vector $y$ in the certificate. This time the logarithms have positive sign. Define
+\begin{align*}
+ Z_0&=\sum_{Q,i}r_Qm_{Qi}\log F_Q(i,k_i),\\
+ O&=\sum_{Q,i}r_Qm_{Qi}\log\E_\tau F_Q(i,|I_i\cap\tau I_i|),\\
+ C&=\sum_{Q,i}r_Qm_{Qi}\log\left(\sum_j\frac{m_{Qj}y_j}{M_Q y_i}
+              \E_\pi F_Q(i,|I_i\cap\pi I_j|)\right).
+\end{align*}
+The three alternatives, including tags, cost $T+Z_0$ at zero, $v+O$ at nonzero unchanged tags and $v+T+C$ at changed tags. This follows as in Lemma~\ref{lem:local}, conditioning on class counts after inserting the ratios. At the two occurrences of $\alpha=.4370$ use the sharper changed-tag estimate just below. Multiply by the raw word count $N^{B-T}$, restore the moment factor and apply the flag. The resulting rate for exceptional completions before appending offsets is bounded, for the failed endpoint, by
+\begin{equation}\label{eq:exception}
+ B+\max\{Z_0,v-T+O,v+C\}+t(a_*-c_*)-D
+                    <2+\ell-D-2.3\cdot10^{-8}.
+\end{equation}
+The ten endpoint tests suffice by the sum in~\eqref{eq:global-moment}.
+
+\subsection{Using the visible marginals at the two tight endpoints}
+Why are the two tests at $\alpha=.4370$ different? The two direction words differ only at their fifth bit. For class $2$ in part A with overlap $d=2$, the word for $[.40,.4370]$ guesses on the left and the word for $[.4370,.50]$ guesses on the right. For \emph{both} assignments the raw moment in~\eqref{eq:factor} by itself falls short. We know the receiver row and donor source weights have prescribed frequencies. We will use precisely these two pieces of information when the tag changes. This gives the following replacement for $C$. At a site with masks of classes $i,j$ and overlap $d$, put $n_i=9-k_i$, $e=k_j-d$. Under the raw measure let $x,y,l$ be the weights on donor-only positions, positions in neither source, and the overlap. These are independent with laws $\nu_e,\nu_{n_i-e},\nu_d$, respectively. The row and donor source weights are $w=x+y$ and $z'=x+l$. Define
+\[
+ U_n(x)=((2x-n)^2-n)/2,\qquad
+ J'=s_i U_{n_i}(w)+p'_j U_{k_j}(z').
+\]
+Here $J'$ denotes a score and $s_i,p'_j$ are the eight coefficients for the part and endpoint in \code{check_moments.py}, in millionths. On an admitted view the normalized sum of this score in one part is prescribed up to rounding, namely
+\[
+ \bar J=\sum_i m_i\left(s_i\E_{R_i}U_{n_i}+p'_i\E_{p_i}U_{k_i}\right).
+\]
+We may insert the product of $2^{J'}$ divided by its prescribed value and then drop the visible restrictions.
+
+Split the index positive part in each block into the full expression and zero, bounding the exponential of the maximum by the sum of the exponentials. Write $c_n(x)=-\log\nu_n(x)$. Bound each visible entropy by cross entropy and discard the nonpositive visible divergence in the list charge. The visible cost $V$ at each site is now
+\[
+\begin{array}{@{}lll@{}}\toprule
+ &\text{Left}&\text{Right}\\\midrule
+\text{A, full index}&c_{n_i}(w)+c_d(l)&c_{9-h}(w+l)\\
+\text{A, zero index, or B}&c_d(l)&0\\\bottomrule
+\end{array}
+\]
+since on the zero branch conditioning on the total cannot increase the entropy of $l$. Average the visible bits directly. Hidden bits remain independent, and the preceding entropy calculation applies to their profile alone. Replace the factor inside the changed-tag average, conditional on $i,j,d$, by
+\[
+        2^{t(2\alpha-1)h} K_{1-\alpha}(h)^{[\text{right}]}
+                     \E_{x,y,l}2^{t\alpha V+J'} .
+\]
+Use the same frame and class averages and subtract $\bar J$ in each part. On the A zero branch add $t\alpha H_{\rm A}$ to cancel the discount already included in $a_*$. Take the larger of the two A bounds, then mix the parts. This proves the replacement used in~\eqref{eq:exception}.
+
+\para{How much do the frequencies buy?}
+Table~\ref{tab:frequency} isolates the effects of the within-weight row probabilities in~\eqref{eq:law} and the visible score just used. In the first two rows we recompute the view bound with the row patterns uniform at each weight. In the last two rows we omit the visible score calculation and use~\eqref{eq:factor} for the changed-tag term. Everything else in each comparison is held fixed. The negative signs explain why the proof keeps track of information beyond the number of bits.
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Margin & With the indicated change & As used here\\\midrule
+Views at unchanged tag, A & $-8.5265\cdot10^{-9}$ & $4.0008\cdot10^{-13}$\\
+Views at unchanged tag, B & $-8.1174\cdot10^{-9}$ & $4.0012\cdot10^{-13}$\\
+Test at $.4370$ from $[.40,.4370]$ & $-1.0865\cdot10^{-5}$ & $1.0213\cdot10^{-7}$\\
+Test at $.4370$ from $[.4370,.50]$ & $-1.0326\cdot10^{-5}$ & $2.3710\cdot10^{-8}$\\\bottomrule
+\end{tabular}
+\caption{The first two margins are $X+g$ minus the local view bound, in the units of the indicated part. The other two are $2+\ell-D$ minus the left side of~\eqref{eq:exception}, before reserving $2.3\cdot10^{-8}$. Values are rounded for explanation, using \code{check_counts.py}. Section~\ref{sec:finish} certifies the strict inequalities for the chosen distribution by directed bounds.}\label{tab:frequency}
+\end{table}
+
+\subsection{Finishing the enumeration lemma}
+On exceptional profiles use all hidden strings for the left list. In the last displacement average replace $F_Q(i,d)$ everywhere by $2^{k_i-d}$, and take $y=(1,1.521134,2.370638,2.997747)$. Then $Z_0=0$ and the rate including the first address is
+\[
+                  1-D+\max\{T,v+O,v+T+C\}<1.677 .
+\]
+Unreplicated views were bounded in Lemma~\ref{lem:local}. This proves the exceptional assertion of Lemma~\ref{lem:balance} and all four counts in Lemma~\ref{lem:lists}.
+
+\para{Making the choices in order}
+All estimates above are on nonnegative single-block sums. Choose the layout and the decoding maps first. Markov's inequality with a fixed multiplier lets us meet the fixed-word estimate, all the count estimates and all ten moment estimates simultaneously, together with the high-probability events in Lemmas~\ref{lem:cover} and~\ref{lem:fibers}. For upper estimates made before choosing inverses we may use the supersets of rows and words in the proof. Choose the inverses and translations next. For each displacement sum over the permitted tags, tables and local words. Use a separate weight function for the number of tags, unreplicated views, tested completions, equal-address completions, the exceptional left list, and each of the ten terms of~\eqref{eq:global-moment}. Include the zero displacement in each total. We now have a fixed number of functions for Lemma~\ref{lem:flag}. Choose the flag last. The entire construction is a finite choice and uses no randomness at run time.
+
+We can now verify the factorization used in~\eqref{eq:potential-contraction}. Fix in each block the table, group sizes, types, zero status and last containing level. The number of choices per block is at most a fixed polynomial in $\log N_0$ times $O(J+1)$. These choices determine liveness, whether to use the regular tests, and the directions by the global switching rule. Tabulate local possibilities by these choices at fixed size. In the scalar count, sum over local tags, displacements and completions inside each table entry. Histogram tests are per block. Conversely a completed word determines its profile and every successful guess, including the fiber index. Thus the product in~\eqref{eq:potential-contraction} counts the completed words with multiplicity one, with the specified table and displacement data. On the left, generate hidden assignments of the specified types, the available fiber indices and conditional sequences by products of local lists. On the right, scan unreplicated views. For each guessed hidden type, the number of guesses is a product of multinomial counts for the right groups. Weight a view by this number for prefix selection without generating the guesses. Expand after prefix selection. Skip products with an empty factor. Looking up addresses, generating these products and sorting add only the allowed losses. This proves Lemma~\ref{lem:lists}.

@@ -1,0 +1,131 @@
+\section{Combining answers in a tensor product}\label{sec:filter}
+The next two sections separate what the encoding must do from how we construct it. The size parameters are summarized in Table~\ref{tab:widths}. Values in displays with a finite number of rounded digits are for orientation. The exact rational data used in the proof are specified in Section~\ref{sec:design}.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrl@{}}\toprule
+Symbol&Approximate value&Meaning in the offset array\\\midrule
+$u$&$.376824$&Offset width and color width\\
+$g=1-u$&$.623176$&Bucket width\\
+$\ell$&$.247191$&Color prefix width\\
+$X=1+\ell$&$1.247191$&Address together with a prefix\\
+$L=u+\ell$&$.624015$&Offset together with a prefix\\
+$H$&$.363795$&Width preserved from the first input\\
+$B$&$1.870381$&Width of the physical word including its tag\\
+$T$&$.042586$&Tag width\\
+$v$&$.376830$&Width of the group acting on words\\
+$\gamma$&$.000007381$&Saving in the logarithm of the number of words\\
+$D$&$.185434$&Budget for distinguishing positions in an orbit\\
+$Y=B-\gamma-v+D$&$1.678977$&Width of an output key\\\bottomrule
+\end{tabular}
+\caption{Widths in base $N$. A width of $w$ means $N^w$ choices, up to the rounding convention in Section~\ref{sec:pre}.}\label{tab:widths}
+\end{table}
+
+\subsection{Points, words and displacements}
+Split each color into a prefix of width $\ell$ and a suffix of width $u-\ell$, indicated by subscripts $1,2$. For a linear map $F$ on addresses with values in the prefix space and a constant $\alpha$ in that space, put
+\begin{align*}
+ \red(x,d)&=f_1(x,d)+F(x,d),\\
+ \blue(y,b)&=-h_1(y,b)-F(y,-b)-\alpha,\\
+ \want(q,t)&=Z_1(q,t)+F(q,t)+\alpha .
+\end{align*}
+For $x+y=q$, $d-b=t$, the prefix test is precisely $\red(x,d)-\blue(y,b)=\want(q,t)$. Later we choose $F,\alpha$ to limit the correction work.
+
+Following He's prefix construction~\cite[Paint]{He}, a \emph{point} $P=(q,t,\xi,y)$ consists of a \emph{row} $(q,t,\xi)$ and a \emph{source} $y$ (the second bucket). The prefix $\xi$ is free. We will read only the points with $\xi=\want(q,t)$. A pair of inputs at $(x,d),(y,b)$ contributes at the point
+\[
+               (x+y,d-b,\red(x,d)-\blue(y,b),y).
+\]
+Here and below a point whose answer we read is called a \emph{receiver}, and a point contributing to that read is called a \emph{donor}. The two may coincide.
+
+Within each block we have a small collection of partial tables. In a table a represented point has one \emph{canonical} word, decoded to that point. The decoder is defined also on raw words beyond the canonical set. The first part of the word, the \emph{tag}, specifies which bit positions encode the row and which encode the source. For a fixed tag both decoders are affine functions over $\Fp$ of their own bits. Choosing the canonical row bits depends on the row alone, whereas choosing the source bits may also depend on that choice of row bits. Products of the partial tables cover all points. A receiver is \emph{owned} by the first product table covering it in a fixed order. In this table we use every canonical donor, whether or not the donor is owned there.
+
+An additive group $\Gamma$ over $\F_3$ of width $v$ acts on words by changing the tag and permuting bits. An \emph{orbit} consists of all words obtainable from a given word by this action. Use the union of orbits meeting the canonical words. We need two properties, proved in Section~\ref{sec:design}.
+\begin{enumerate}
+\item There are at most $N_0^{B-\gamma-v+o(1)}$ such orbits per table.
+\item On each orbit the first $H$ units of $x=q-y$ are fixed, up to a constant common to the table.
+\end{enumerate}
+Choose a representative of each orbit. For each word $w$ in it fix one group element $\pi(w)$ carrying the representative to $w$. Several may exist. For two words in the same orbit their \emph{preferred displacement} is $\pi(w')-\pi(w)$. This choice avoids counting a contribution once for every group element that fixes the receiver.
+
+\subsection{A signed sum over nested subspaces}
+We generalize the cancellation in Figure~\ref{fig:filter} using the nested subgroups of He~\cite[Shell]{He}. For a large fixed integer $J$ choose a \emph{flag}, meaning a nested sequence
+$\Gamma=\Gamma_0\supset\cdots\supset\Gamma_J=\{0\}$,
+where the index of $\Gamma_j$ in $\Gamma$ has width $jv/J$ up to rounding. Define $I_j=[\,\cdot\,\in\Gamma_j]$, $\Delta_0=I_0$, $\Delta_j=I_j-I_{j-1}$ for $j>0$. For a tuple $\delta=(\delta_1,\ldots,\delta_s)$ of block displacements let
+\begin{equation}\label{eq:flag}
+ k(\delta)=\sum_{\substack{0\le j_i\le J\\\sum_i j_i\le \lfloor sJD/v\rfloor}}
+                         \prod_{i=1}^s\Delta_{j_i}(\delta_i).
+\end{equation}
+At zero this is one. For a nonzero component let $l_i$ be its last containing level, i.e., the largest $j$ with $\delta_i\in\Gamma_j$. For a zero component set $l_i=0$ by convention. A tuple is \emph{live} if it is nonzero and
+\[
+                   \sum_i l_i \ \ge\ \lfloor sJD/v\rfloor-s .
+\]
+For a nonzero component the only nonvanishing differences are $+1$ at level zero and $-1$ at level $l_i+1$. A zero component gives only $+1$ at level zero. Thus $k(\delta)$ is the sum of the coefficients through degree $\lfloor sJD/v\rfloor$ of
+\[
+               \prod_{i:\delta_i\ne 0}(1-z^{l_i+1}).
+\]
+If a nonzero tuple is not live, its entire polynomial fits below the cutoff and the sum is its value at $1$, namely zero. Hence every foreign donor of nonzero coefficient has a live preferred displacement. We also have $|k(\delta)|\le 2^s$.
+
+The point of the cutoff is that it gives a saving even if some displacements are much more expensive than others. We choose the flag \emph{after} computing the weights of the displacements, and use the same flag in every block.
+
+\begin{lemma}[Saving on live tuples]\label{lem:flag}
+Fix $J$ and specify $m=N_0^{o(1)}$ nonnegative functions $f_i$ on $\Gamma$ before choosing the flag. Suppose $\sum_x f_i(x)\le N_0^{w_i+o(1)}$ uniformly in $i$. There is one flag for which, simultaneously for all $i$,
+\[
+ \sum_{\delta\ {\rm live}}\prod_{a=1}^s f_i(\delta_a)
+     \ \le\ N^{w_i-D+v/J+o(1)+O(1/s)} .
+\]
+Here $o(1)$ tends to zero as $N_0$ grows for fixed $J$. Thus the rate can be made arbitrarily close to $w_i-D$ by first taking $J$ large and then $N_0$ sufficiently large.
+\end{lemma}
+\begin{proof}
+Let $d=\dim_{\F_3}\Gamma$, $W_i=\sum_{x\ne0} f_i(x)$ and $m'$ be the number of positive $W_i$. Set $A(0)=0$ and $A(x)=\sum_{i:W_i>0} f_i(x)/W_i$ for $x\ne0$. Its total mass is $m'$. Starting with $U_d=\Gamma$, choose $U_{r-1}$ to be a hyperplane of $U_r$ minimizing the mass of $A$. Each nonzero vector of $U_r$ belongs to the kernels of $3^{r-1}-1$ of its $3^r-1$ nonzero linear forms. Averaging and telescoping therefore give
+\[
+ \sum_{x\in U_k\setminus\{0\}} f_i(x)
+ \le W_i\sum_{x\in U_k}A(x)
+ \le m' W_i\,\frac{3^k-1}{3^d-1}
+ \le m'W_i\,3^{k-d}.
+\]
+This includes $W_i=0$. Take $\Gamma_j=U_{d-\lfloor jd/J\rfloor}$. For a nonzero component with last level $l_a$ we can bound its weight by the nonzero mass on $\Gamma_{l_a}$. A zero component pays at most the original total mass and has $l_a=0$. Thus for fixed zero positions and last levels the product of the bounds is at most
+\[
+       N_0^{s(w_i+o(1))-(v/J)\sum_a l_a}.
+\]
+Here the factors from $m$ and rounding are absorbed uniformly in the $o(1)$. Liveness gives $(v/J)\sum_a l_a\ge sD-sv/J-v/J$. Summing over at most $(J+2)^s$ choices proves the claim.
+\end{proof}
+
+We use one function per required count or moment, summing over local tags, tables and words \emph{inside} the function. The factor $m'$ explains why the order matters. If one demanded the saving for all point indicators, some nonzero $x\in\Gamma_{J-1}$ would have a live constant tuple $(x,\ldots,x)$ of product weight one for its indicator.
+
+For rational weights the hyperplane choice is a finite comparison of rational sums. The few weights involving real powers can be replaced by rational upper bounds within a factor two on each positive entry, retaining exact zeros. The weights arise from finite sums and products of positive computable terms on explicitly enumerable sets. A factor two per block costs only $1/\log N_0$ in rate.
+
+\subsection{Evaluating the signed answers}\label{sec:signed}
+Expand~\eqref{eq:flag} into signed products of ordinary indicators. This creates at most $(2J+1)^s$ terms, with no increase in the level sum. A coset $a+\Gamma_j$ is the set of translates $a+z$ with $z\in\Gamma_j$. At level $j$ the \emph{key} of a word consists of its orbit and $\pi(w)+\Gamma_j$. Key equality tests whether two words in the same orbit have preferred displacement in $\Gamma_j$. For a product key $o$ let
+$M(x,t,\xi,y;o)$ indicate that $(x+y,t,\xi,y)$ has a canonical word of key $o$ in the current product table. For the two input indices $(x,d,c_1)$ and $(y,b,c_2)$, with $c_1,c_2$ prefix coordinates, use the bilinear tensor
+\begin{equation}\label{eq:tensor}
+                  M(x,d-b,c_1-c_2,y;o).
+\end{equation}
+This is a product of fixed block tensors. Each input has width $X$. Place the two weights at $c_1=\red(x,d)$ and $c_2=\blue(y,b)$, respectively.
+
+Let $S$ be a linear map on points into the suffix space. For a donor $P'$ we also group contributions by
+$f_2(x,d)+h_2(y,b)+S(P')$.
+This is a sum of functions of the two indices, since
+$P'=(x,d,c_1,0)+(y,-b,-c_2,y)$.
+A convolution in the suffix space implements the grouping using one copy of~\eqref{eq:tensor} per suffix character. At an owned receiver $P$ with the wanted prefix read the output of its key at $Z_2(q,t)+S(P)$. 
+
+\para{What one receiver reads}
+Fix $P=(q,t,\xi,y)$ with $\xi=\want(q,t)$, and work in its owner table. Denote its canonical word by $w$. Sum over all points $P'=(q',t',\xi',y')$ represented in this table whose canonical words $w'$ are in the orbit of $w$. For each $P'$ and each second offset $b$, put $x'=q'-y'$ and $d=t'+b$. Summing the outputs with signs gives
+\begin{equation}\label{eq:read}
+\begin{aligned}
+ \sum_{P'} k\big(\pi(w')-\pi(w)\big)\sum_b
+   & A(x',d) B_1(y',b)\\[-2pt]
+   &{}\cdot\ind{\xi'=\red(x',d)-\blue(y',b)}\\[-2pt]
+   &{}\cdot\ind{f_2(x',d)+h_2(y',b)+S(P'-P)=Z_2(q,t)} .
+\end{aligned}
+\end{equation}
+Indeed each expanded term tests key equality, while the suffix bin tests equality of the two shifted suffixes. For $P'=P$ we have $k(0)=1$, $d=t+b$, and $S(P'-P)=0$. The prefix and suffix tests together are exactly the color equality in~\eqref{eq:array}. We have reduced the problem to finding the other summands of~\eqref{eq:read} and subtracting each with its sign. Ownership is tested only at $P$. A donor owned by a different table still occurs in this sum.
+
+\para{The shared indices}
+The level-$j$ key has width at most $B-\gamma-v+jv/J$ up to vanishing losses. Thus the average output width is at most $Y$. In~\eqref{eq:tensor} Fourier expansion in $(d-b,c_1-c_2)$ gives a common character of width $L$ on the two input indices, with opposite signs. The first input and output also share the width-$H$ index determined by $x$. If the output keys are unevenly distributed among its values, split each value's keys into pieces of size at most $\lceil N^{Y-H}\rceil$. The sum of ceilings is at most $2N^H$ up to rounding and rate losses. Copy the corresponding first-input slice once per piece, a linear operation. There is now a shared label for the piece, up to a constant factor in size. Write $\lambda$ for the piece label and $\omega$ for the character. In the order first input, output, second input, the transformed tensor has the form
+\begin{equation}\label{eq:two-labels}
+ T_{(\lambda,i,\omega),(\lambda',j),(k,\omega')}
+  =\ind{\lambda=\lambda'}\ind{\omega=\omega'} C_{\lambda,i,j,k,\omega}.
+\end{equation}
+Here $C$ contains the Fourier coefficients of $M$, and we relabeled the character on the second input to absorb the sign. The two equalities hold simultaneously because the Fourier transform leaves $x$ unchanged and the duplication of its slice is independent of the character. The remaining indices $i,j,k$, called private indices, have respective widths
+\begin{equation}\label{eq:private}
+                  X-L-H,\qquad Y-H,\qquad X-L.
+\end{equation}
+Section~\ref{sec:finish} applies this splitting to fixed groups of blocks with approximately equal total level. This ensures that the shared-index estimate will apply to tensor powers.

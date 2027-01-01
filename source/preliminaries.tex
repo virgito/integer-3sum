@@ -1,0 +1,33 @@
+\section{Preliminaries}\label{sec:pre}
+\para{Sizes and rates}
+Unless otherwise specified $\log$ denotes $\log_2$. For a size parameter $N$, an index set of cardinality $N^w$ has \emph{width} $w$. For a vector space over the field $\Fp$ of $p$ elements, the corresponding dimension is $w\log_p N$. A cost has \emph{rate} at most $r$ if for every fixed $\eps>0$ it is $O_\eps(N^{r+\eps})$. For an algorithm the quantifiers are in this order. For each fixed loss $\eps>0$ we choose one algorithm, including its block sizes and other constants, before the input size grows. A rate for a count has the analogous meaning. In the final theorem we fix a single loss and obtain a single algorithm. Write $U\lesssim V$ for $U=O_\eps(N^\eps V)$ for every fixed $\eps>0$. We use $[z]_+=\max(z,0)$.
+
+Our basic objects will be products of $s$ blocks of fixed size parameter $N_0$, so $N=N_0^s$. The base $N_0$ is a sufficiently large power of a fixed prime $p$. We first specify limiting widths. Rounding dimensions within each block to integers changes widths by $O(1/\log N_0)$. We can make a fixed list of rational logical widths exact by divisibility. The same $N_0$ need not be a power of two or three. An overhead bounded by a fixed polynomial in $\log N_0$ per block costs $O(\log\log N_0/\log N_0)$ in the rate. More generally, a factor $N_0^{o(1)}$ per block gives an arbitrarily small rate loss by increasing $N_0$ before letting $s$ grow. We account separately for choices whose number is exponential in $\log N_0$.
+
+\para{Convolution and characters}
+Take a sufficiently large prime $p>9$ and keep it fixed as the input grows. For a vector of length $m$ a prefix consists of the first $j$ coordinates and its suffix consists of the remaining $m-j$. A linear map preserves addition and scalar multiplication. An affine map is a linear map plus a fixed vector. All vector additions below are over $\Fp$ unless the group is specified. On a vector space $V$ write
+$(A*B)(r)=\sum_{a+b=r}A(a)B(b)$.
+For a primitive $p$th root of unity $\zeta$, the characters are the functions $\chi_w(a)=\zeta^{w\cdot a}$ for $w\in V$ in a fixed basis. The identity $\sum_w\chi_w(a)=|V|[a=0]$ gives Fourier inversion. Applying the one-coordinate transforms in succession computes convolution in $O_p(|V|\log(2|V|))$ field operations by pointwise multiplication. Our coefficients are in the fixed number field $\mathbb Q(\zeta)$. Section~\ref{sec:finish} justifies exact arithmetic.
+
+\para{A small family of linear forms}
+We will repeatedly choose linear forms on $\Fp^m$ with $m=O(\log N)$. Put $\epsilon_N=\log^{-2}(2N)$. There is an enumerable family of size polynomial in $\log N$ in which, for each $a\ne 0$ and $b\in\Fp$, a uniform member $L$ satisfies
+\begin{equation}\label{eq:menu}
+                 \Pr[L(a)=b]\le (1+\epsilon_N)/p .
+\end{equation}
+Indeed take the smallest extension field of $\Fp$ of order at least $pm/\epsilon_N$ and a nonzero $\Fp$-linear functional $\pi$ on it. For all extension elements $x,y$, use the row $(\pi(yx^i))_{0\le i<m}$. Outside at most $m-1$ roots in $x$, the value is uniform over $y$. This is the polynomial small-bias construction used here in the spirit of~\cite{AGHP}. An independent constant in $\Fp$ makes the value at one address uniform independently of the difference of two values. We use the standard model $\F_{p^j}=\Fp[X]/(E)$ for a monic irreducible polynomial $E$ of degree $j$. Such polynomials exist for every $j$. Raising to a power of $p$ is $\Fp$-linear by the binomial theorem. For this small extension one can find $E$ by exhaustive testing in time polynomial in $\log N$.
+
+\para{Empirical distributions}
+For probability distributions $P,Q$ on a finite alphabet with $Q>0$ put
+\[
+ \HH(P)=-\sum_x P(x)\log P(x),\qquad
+ \KL(P\Vert Q)=\sum_x P(x)\log(P(x)/Q(x)).
+\]
+Terms with $P(x)=0$ are zero. We use nonnegativity of relative entropy, its decrease under a function (the log-sum inequality), and the entropy chain rule. For a joint law $J$ with marginals $P,Q$ the mutual information is $\KL(J\Vert P\otimes Q)=\HH(P)+\HH(Q)-\HH(J)$. The \emph{type} of a string is its empirical distribution. A length-$m$ type $P$ has $2^{m\HH(P)+O(\log(m+1))}$ strings by the multinomial formula, and probability at most $2^{-m\KL(P\Vert Q)}$ under independent draws from $Q$. For a joint distribution, conditional entropy is the average of the entropies of the conditional laws. The chain rule writes joint entropy as the sum of marginal and conditional entropy. The type estimates apply also within each class of a conditioning variable. The number of types on a fixed alphabet is polynomial in $m$. See~\cite{CT}. Write $\nu_j(b)=2^{-j}\binom jb$ for $0\le b\le j$.
+
+\para{Tensors}
+For finite index sets we view an array $T_{ijk}$ as a tensor computing the bilinear map $(x,y)\mapsto(\sum_{ij}T_{ijk}x_i y_j)_k$. Its rank $\rk(T)$ is the minimum number of terms $a_i b_j c_k$ whose sum equals $T_{ijk}$. The Kronecker product $T\boxtimes T'$ has entry $T_{ijk}T'_{i'j'k'}$ on the three paired indices. Submultiplicativity gives the asymptotic rank
+\[
+              \arank(T)=\lim_{m\to\infty}\rk(T^{\boxtimes m})^{1/m}
+                          =\inf_{m\ge1}\rk(T^{\boxtimes m})^{1/m}.
+\]
+We call each index a factor and the vector space of values on that index its factor space. A scalar trilinear contraction pairs the output with a third vector. The cube bound of Alman, Conner, Micha{\l}ek and Vassilevska Williams~\cite[Theorem 1.1]{ACMV} gives $\arank(T)\le L^{2/\sqrt3}$ if every index has size at most $L$. Our larger computation needs a bound that also uses equalities between parts of different indices. We introduce the additional geometry just before using it in Section~\ref{sec:spectral}.

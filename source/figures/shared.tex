@@ -1,0 +1,31 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,>=Latex]
+\coordinate (A) at (0,0); \coordinate (B) at (2.65,2.37);
+\coordinate (C) at (5.3,0); \coordinate (P) at (2.65,.76);
+\draw[very thick,teal] (A)--node[above left,teal] {$H$} (B);
+\draw[very thick,cool] (A)--node[below,cool] {$L$} (C);
+\draw[dashed,faint,thick] (B)--(C);
+\foreach \x/\y in {A/a,B/b,C/c}{
+\draw[thin,ink] (P)--node[pos=.48,fill=white,inner sep=1.5pt] {$\y$} (\x);
+\fill[ink] (\x) circle (2pt);}
+\fill[gold] (P) circle (2pt);
+\node[below=2pt,text=gold] at (P) {$P$};
+\node[above=3pt] at (B) {$B$ (output)};
+\node[below=3pt] at (A) {$A$ (first input)};
+\node[below=3pt] at (C) {$C$ (second input)};
+\draw[faint] (6.45,-.45)--(6.45,2.6);
+\begin{scope}[xshift=7.18cm]
+\coordinate (O) at (0,0); \coordinate (U) at (4,0); \coordinate (V) at (2.44,1.40);
+\coordinate (Q) at (1.25,.38);
+\draw[ink,thick] (O)--node[below] {$b$}(U)--node[above right] {$a$}(V)--node[above left] {$c$}(O);
+\draw[gold,thick,-{Latex[length=1.4mm]}] (O)--(Q);
+\draw[teal,thick,densely dashed] (U)--(Q)--(V);
+\foreach \p/\lab/\pos in {O/0/below,U/U/below,V/V/above,Q/q/below right}
+ {\fill[ink] (\p) circle (1.7pt);\node[\pos,inner sep=3pt] at (\p) {$\lab$};}
+\node[text=teal] at (2.35,2.27) {\footnotesize Change of radial weights};
+\end{scope}
+\end{tikzpicture}
+\caption{Two different geometries. Left, the tensor has two shared labels. A center $P$ is used to bound its logarithmic spectral value. Right, in an auxiliary Euclidean plane the side lengths encode the three radial coefficients. Moving from $0$ to $q$ replaces $b,c$ by the two dashed lengths and charges $\|q\|$ to the edge $BC$. The diagrams are schematic.}
+\label{fig:shared}
+\end{figure}

@@ -1,0 +1,102 @@
+\section{The exponent and the algorithm}\label{sec:finish}
+We give the numerical inequalities first. We then explain how a bound on asymptotic rank is turned into an algorithm on arbitrary input vectors, and account for all losses in the exponent.
+
+\subsection{Checking the parameters}
+The \code{certificate} directory contains the rational data and three checks. Run \texttt{sh replay.sh} there with Python 3.10 or later. The output for comparison is \code{replay.txt}. The verification uses no optimization routine.
+
+\para{Encoding and enumeration}
+The weights of parts A and B are $.47978$ and $.52022$. Use the masses and laws from Section~\ref{sec:design}, with $D=.1854339532977$. The program \code{check_sites.py} enumerates the $432$ affine maps and the $14$ orbits of bit patterns. It computes the two marginals and the conditional row entropies from the tables. It checks~\eqref{eq:entropy},~\eqref{eq:orbit}, the fixed-word and equal-address bounds, the four entries of Lemma~\ref{lem:local} and the collision entropy bound of Section~\ref{sec:tail}. For example, in part A the excess in~\eqref{eq:orbit} is between $4.50\cdot10^{-18}$ and $4.52\cdot10^{-18}$. Using the rounded entries of Table~\ref{tab:laws} in the calculation would be insufficient.
+
+\para{Why the logarithm bounds are directed}
+Write the positive rational input as $x=2^e y$ with $1\le y<2$. The routine \code{loglo} in \code{model.py} rounds $y$ down to a mantissa $m_0$ with $232$ fractional bits. At step $j$ it squares $m_{j-1}$, rounds down on the same grid, and, if the result is at least two, halves it and rounds down again. Let $b_j$ be one if this halving occurs and zero otherwise. Each resulting mantissa lies in $[1,2)$. Hence
+\[
+ \log m_0=\log y-\epsilon_0,\qquad
+ \log m_j=2\log m_{j-1}-b_j-\epsilon_j ,
+ \qquad 0\le\epsilon_j<2^{-230}.
+\]
+Indeed each rounding loses less than $2^{-232}$ in a number at least one, and there are at most two roundings per step. Unrolling gives
+\[
+ \log x=\underbrace{e+\sum_{j=1}^{78}2^{-j}b_j}_{\text{returned value}}
+   +\epsilon_0+\sum_{j=1}^{78}2^{-j}\epsilon_j+2^{-78}\log m_{78}.
+\]
+Thus the returned value is a lower bound with error less than $2^{-77}$, even when rounding changes a leading bit. Negating the lower bound for $1/x$ gives an upper bound. Each weighted sum of logarithms in the site check has total weight at most one before combination. Fewer than $32$ such sums occur in any comparison, so their total error is less than the required margin $10^{-20}$.
+
+The file \code{check_moments.py} verifies the direction words and both endpoints of each interval. For every needed exponential $2^x$ it proposes a rational $v'$ and verifies $\log v'\ge x$ by the lower bound just described. Thus no rounding property of floating point exponentiation is assumed. In the list \code{points} each word is followed by the two tuples $(t,y_1,y_2,y_3,y_4)$ for that interval. The two savings in~\eqref{eq:exception} at $.4370$, before subtracting the stated margin, exceed $1.02\cdot10^{-7}$ and $2.37\cdot10^{-8}$ respectively. All other savings are larger. Even the smaller of these two leaves more than $7\cdot10^{-10}$ beyond the reserve $2.3\cdot10^{-8}$ in~\eqref{eq:exception}. As all ten moments have $t<1$, one may take the test tolerance $\epsilon'=10^{-11}$ in Section~\ref{sec:tail}. The left list without guesses has rate below $1.677$.
+
+\para{The shared indices}
+Use \code{prices.json}, with $z$ given by \code{center}, $\tau=.009081272232630996$ and the left endpoints in \code{cuts}. Each row of \code{records} begins with
+$(a_0',b_0',h_B,p_A,p_B,\xi)$, where $q_i=a_i' U+b_i' V$ and $p_C=1.1-p_A-p_B$ in the trial support~\eqref{eq:station}. The remaining groups of five are $(\sigma_i,a_i',b_i',y_i,w_i)$ in increasing order of $i$. All lengths in the weight plane can be evaluated with
+\[
+             \|xU+yV\|^2=b^2 x^2+c^2 y^2+(b^2+c^2-a^2)xy .
+\]
+Table~\ref{tab:prices} gives the results of Proposition~\ref{prop:price}.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Range of $d_*/g_*$ & Transfers $m$ & Upper bound before suffix\\\midrule
+$[1,1.468]$&40&1.684933026991819834\\
+$[1.468,1.4696]$&240&1.684933047278271501\\
+$[1.4696,1.4699]$&480&1.684933047285593337\\
+$[1.4699,1.4702]$&480&1.684933047284834536\\
+$[1.4702,1.4715]$&240&1.684933047275628080\\
+$[1.4715,1.474]$&120&1.684933047123864471\\
+$[1.474,1.48]$&40&1.684933046397920202\\
+$[1.48,1.49]$&40&1.684933041791274425\\
+$[1.49,\infty)$ or $g_*=0$&0&1.684931831262920134\\\bottomrule
+\end{tabular}
+\caption{The intervals cover every spectral point at the same center weights and the same $t$. Each entry is rounded upward. The transfers certify a rank bound and are never executed on the 3SUM input.}\label{tab:prices}
+\end{table}
+
+The program \code{check_geometry.py} accumulates the coefficients of $1,g_*,d_*$ and the radii and distances along the actual sequence of moves. It rounds norms up on a grid of mesh $2^{-100}$, and coefficients of the nonnegative variables $1,g_*,d_*$ up on a grid of mesh $2^{-110}$ before substitution. The signs required for the subsequent substitutions are checked. A second implementation, \code{verify_price.py}, evaluates~\eqref{eq:price} directly with upper bounds on norms at $40$ decimal places. It bounds $W_*,J_*$ on both sides after rounding the norms. Both computations charge the upper lengths in $G_i$ while the multiplier is nonnegative and use trial edges of norm at most one. They give
+\begin{equation}\label{eq:last}
+       \max\PP+u-\ell\le 1.814566046702177404
+                  < 2-D=1.8145660467023 .
+\end{equation}
+The maximum is over the nine certified choices. It also covers the largest index width before adding the suffix.
+
+\para{Additional checks}
+From the source directory, \texttt{sh checks/replay.sh} runs small instances of the reduction and correction, the flag construction in dimensions one through five, the worked example and a logarithm boundary case. It also recomputes Table~\ref{tab:frequency} at $60$ decimal digits and checks Table~\ref{tab:prices} with rational intervals. The sensitivity calculation illustrates the role of the two estimates. The directed bounds above are the ones used in the proof.
+
+\subsection{Evaluating a product of many different blocks}
+\para{Grouping the levels}
+The bound $Y$ on the width of a key is an average over the blocks in a signed term. To use a fixed-power algorithm, fix a large group size $b_*$ and set aside fewer than $b_*$ blocks of highest level so the remainder divides evenly. Sort the remaining levels in decreasing order. Deal them cyclically into groups of size $b_*$, one per group in each round. The difference between the first and last group sums is at most $J$, since each round's minimum is at least the next round's maximum. Removing the highest levels did not increase the average. Thus each group's output width, in base $N_0^{b_*}$, is at most
+\[
+            B-\gamma-v+D+v/b_*+o(1)
+\]
+where the last term accounts for block rounding. This uses the fact that expanding the differences in~\eqref{eq:flag} never increases the total level. Split the shared output pieces within each group as in Section~\ref{sec:signed}. The constant factor in the number of pieces costs $O(1/(b_*\log N_0))$. One can pad the private dimensions to absorb rounding. Alternatively, an additional private width $e$ costs at most $e$ by using a separate computation for each value. The same applies to a copied label by fixing it at both ends. All losses can be made arbitrarily small.
+
+\para{Fixed powers and arbitrary inputs}
+After $p,J,b_*,N_0$ have been fixed, there are only finitely many group tensors. This includes the scalar tables of Section~\ref{sec:join}. The global choices of profiles and directions select tables from finite lists, and the colors and weights are in the vectors, outside the tables. Fourier expansion for~\eqref{eq:private} is over $\mathbb Q(\zeta)$. A rank bound over its algebraic closure gives the same asymptotic rank bound over this field~\cite[Section 2.3]{ACMV}. Indeed a fixed decomposition is over a finite extension. On taking arbitrary powers of it, expansion of the factors in a basis of that same extension followed by a linear projection fixing the base field costs a constant factor independent of the power.
+
+For a type with size parameter $N_1$ and asymptotic rank at most $N_1^\rho$, fix any $\delta>0$. Some fixed power $m$ has rank at most $N_1^{m(\rho+\delta)}$. We may use a strict rational upper exponent within the slack and enumerate decompositions over the fixed field, interleaving the searches for all powers and checking the entries exactly. This terminates. The tables, maps, flags and all local tests can likewise be fixed by finite search, using rounded counts and rational comparisons with slack. The resulting constants are independent of the input length.
+
+Collect equal types by permuting coordinates and use packs of $m$ copies, evaluating fewer than $m$ leftover copies per type directly. This and the blocks set aside above cost a fixed factor. Pad each pack's rank to at least its largest dimension, already covered by the bound. For the product, apply the linear maps in each input one coordinate at a time, multiply the transformed entries pointwise and apply the output maps one coordinate at a time. Every intermediate array has size at most the product of the padded ranks. Each coordinate transform costs at most a constant times that product and there are $O(\log N)$ coordinates. In particular neither input vector has to factor across blocks.
+
+\para{Exact arithmetic}
+Use a fixed power basis in $\mathbb Q(\zeta)$. Clear the denominators of each of the finitely many linear maps once. A layer increases numerator and common denominator lengths by $O(1)$ bits, since its individual dot products have fixed length. The pointwise product combines the lengths from the two sides once. The ordinary Fourier transforms also have logarithmically many fixed layers. There are polynomially many signed terms with a common denominator of $O(\log N)$ bits, obtained from the finite set of denominators to powers $O(\log N)$. All reported counts and weights have polynomial magnitude. Thus the exact evaluation uses $O(\log N)$-bit quantities and at most polylogarithmic overhead per operation, including sorting and comparisons.
+
+\subsection{Execution order and proof of the theorems}\label{sec:execution}
+For clarity, we collect the algorithm in execution order. Precompute the fixed tables and the rank decompositions once. For every carry string and every product of sublists from Lemma~\ref{lem:projection}, perform the following steps.
+\begin{enumerate}
+\item Convolve the projected weighted lists and record the result at each projected target.
+\item For each failed digit test form the restricted lists of Section~\ref{sec:reduction}. For every seed of Lemma~\ref{lem:iso}, change the address basis and prepare the two offset arrays, one for counts and one for identifiers.
+\item For either array choose the prefix rows by the three counts of Section~\ref{sec:join}. Generate the lists, and choose the suffix rows by sorting. Now evaluate the signed products~\eqref{eq:tensor} using those rows. Subtract the surviving foreign terms by~\eqref{eq:join}.
+\item Use the resulting exact cells to recover and remove singleton matches, updating all seeds in the failure system. Take the union of the recovered triples over all failed digit tests.
+\item Subtract each recovered weight product once from the corresponding count in step 1. Accumulate the remaining counts over products and carry strings.
+\end{enumerate}
+Finally send the accumulated counts back to all copies of the targets.
+\begin{proof}[Proof of Theorem~\ref{th:array}]
+Choose the prefix and suffix rows by the conditional minimizations of Section~\ref{sec:join}. Evaluate the signed sums of Section~\ref{sec:filter} and subtract the enumerated contributions. The proof of~\eqref{eq:join} gives the claimed answer at every receiver. Lemma~\ref{lem:lists} and the two minimizations give rate $2-D$ for correction, including generating the lists. The scalar counts cost rate $2X/\sqrt3<1.441$. A signed evaluation uses one tensor product per suffix character, for the first rate in~\eqref{eq:last}. The input and output transforms are within that bound.
+
+For any fixed requested loss, first fix the flag resolution and grouping size sufficiently large, then take the block size sufficiently large, respecting divisibility of the rational logical dimensions. The strict inequalities for the laws persist under rounding. The numbers of table choices, profiles, sign terms and flag levels per block cost arbitrarily little in the rate by Section~\ref{sec:pre}. Take the fixed powers with the remaining slack. This proves the array bound.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{th:main}]
+Set $\eta=5\cdot10^{-14}$ and choose $p$ so that the number of carry strings is $O(n^\eta)$. Take the array algorithm with loss at most $\eta$, including its internal overhead. The next admissible $N$ is $O(n^{1+\eta})$. For each carry string Lemma~\ref{lem:projection} produces a bounded number of products. For each one, use Lemma~\ref{lem:iso} and the array algorithm to recover exactly the erroneous contributions, then subtract them from the projected counts. The reduction costs outside the array calls have smaller rates. There are only polylogarithmically many failure systems and seeds per product. The remaining logarithmic factors, including those for Corollary~\ref{cor:decision}, cost at most $O(n^\eta)$. The total exponent is bounded by
+\[
+           (1+\eta)(2-D+\eta)+2\eta
+             \le 1.814566046702540729 < \rate .
+\]
+This proves the stated running time for arbitrary polynomially bounded integer values and weights.
+\end{proof}

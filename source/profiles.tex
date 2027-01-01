@@ -1,0 +1,76 @@
+\section{Splitting the tests between two lists}\label{sec:profiles}
+We describe the tests for Lemma~\ref{lem:lists}. The main issue is that a histogram of weights of completed sites is easy to check given a pair, but expensive to check by looking at all pairs. We arrange that each histogram subtotal can be computed on one of the two lists, with the choice of list made separately for different groups of sites.
+
+\subsection{The information in a view}
+Require both tags to be assigned. At a zero block displacement the view gives the entire word. Require it to be the actual chosen pair in its table, including when other blocks have nonzero displacements. At a nonzero block displacement require the chosen receiver row and the prescribed marginal donor source weights, by part and class. The donor row may be unknown. In particular one must not require that the donor source be the inverse chosen conditional on that unknown row.
+
+At a site of receiver class $i$, write $I=I_i$ and let $J'$ be the donor mask pulled back into receiver coordinates. Write $j$ for its donor class, $d=|I\cap J'|$ and $h=k_i-d$. Use the following local notation for weights, only in the analysis of these sites. Let $w$ be the row weight, $l$ the weight on $I\cap J'$ and $r$ the weight on $I\setminus J'$. The visible total is $a=w+l$. Thus $w,l$ are known on the right and $r$ on the left. The source weight of the receiver is $l+r$. The total weight at the site is $a+r$.
+
+For the word in Figure~\ref{fig:view}, $d=1$ and $h=2$. The right list has $w=3$, $l=1$ and hence $a=4$. The left list has $r=2$. The receiver source has weight $l+r=3$ and the donor source has weight $2$. Both use the same total $a+r=6$. This explains why the total can be checked from receiver coordinates even for a donor in a different class.
+
+Within each block, group the sites by part, receiver class and $d$. In a group of size $n'$ let $\mu$ be the type of $r$. On A, let $\lambda$ be the joint type of $(w,l)$ and $\rho$ its image under addition. On B, let $\lambda$ be the type of $l$ alone. These sizes and types form the \emph{local profile}. We call the sequence of local profiles over all blocks the \emph{profile}. Each list supplies the types it knows and guesses the other types, matching them as keys. The number of possibilities per block is polynomial in $\log N_0$. Empty groups cost zero.
+
+\subsection{An index for the visible total}
+In A, regard $a,r$ as vectors in physical site order in a block. For a genuine donor with first bucket $x'$ we have
+\[
+                 x'_{\rm A}=U_{\rm A}(a+r)+\text{table constant},
+\]
+where $x'_{\rm A}$ denotes its shared coordinates from part A. The left record knows $r,x'$ and can therefore compute $U_{\rm A}a$. Match this value to the one on the right. The fiber of an image is the set of vectors mapping to that image. The left list need only guess the index of $a$ in the appropriate fiber, among vectors with the prescribed $\rho$ in every A group. Use a fixed ordering. The right supplies the actual index.
+
+\begin{lemma}\label{lem:fibers}
+For every fixed $\delta>0$, the map $U_{\rm A}$ can simultaneously satisfy the preceding requirements and the following one. For each relevant type set $\mathcal S$ of visible totals every fiber has size at most
+\[
+          N_0^\delta\max\{1,|\mathcal S|N_0^{-r_{\rm A}H_{\rm A}}\}.
+\]
+\end{lemma}
+\begin{proof}
+Condition on the site layout. There are polynomially many sets in $N_0$, including all choices of tags, displacements and types. These sets are defined before imposing any conditions involving the maps. Write $h_*=r_{\rm A}H_{\rm A}$. Call a tuple affinely independent if the differences of all later entries from its first entry are linearly independent. The expected number of ordered affinely independent $j$-tuples with a common image is at most $|\mathcal S|^j N_0^{-h_*(j-1)+o(1)}$. A fiber of size $L>2p^j$ contributes at least $(L/2)^j$ such tuples by avoiding the successive affine spans. A violation has probability at most $2^jN_0^{h_*-j\delta+o(1)}$. Choose $j$ sufficiently large for a union bound.
+\end{proof}
+Consequently the total logarithmic cost in bits of these indices, up to arbitrarily small rate losses, is
+\begin{equation}\label{eq:index}
+       I_*=\sum_{\text{blocks}}
+         \Pos{\sum_{\text{A groups in block}} n'\HH(\rho)
+                      -r_{\rm A}H_{\rm A}\log N_0}.
+\end{equation}
+Each individual fiber and inverse index can be tabulated at fixed block size.
+
+\subsection{Testing a profile}
+For a profile on which we use the full tests, supply the index just described. Independently on each group choose one direction.
+\begin{itemize}
+\item \textbf{Left.} Guess the sequence of $l$'s and match it against the right sequence. In A use the conditional type given $a$, which determines $w=a-l$ as well. The cost in bits per site is $E_l=\HH(\lambda)-\HH(\rho)$ on A and $E_l=\HH(\lambda)$ on B.
+\item \textbf{Right.} Guess the sequence of hidden weights $r$ of type $\mu$ and match it to the left sequence. The cost per site is $E_r=\HH(\mu)$, zero if $h=0$.
+\end{itemize}
+The multinomial bound gives these costs. For instance, in a right group of size $n'$ the number of guesses is $n'!/\prod_r (n'\mu(r))!$. We can multiply these numbers for the different right groups to obtain the replication count in Section~\ref{sec:join}, without generating any guesses. In Figure~\ref{fig:view}, a right guess must supply $r=2$ at this site. A left guess in A would instead recover $a=4$ using the index and guess $l=1$, thereby learning $w=3$. The guessing side knows $l+r$, and in A also $w$ and $w+l+r$. Require the following histograms in each block.
+\begin{enumerate}
+\item In A the joint weights $(w,l+r)$ by receiver class must have law $J_i$. In B the source weight $l+r$ by receiver class must have law $p_i$.
+\item In A the \emph{total} $w+l+r$ by donor class must have the prescribed law of the sum of the weights in that class. The class is known from the tags and the displacement. The total is invariant.
+\end{enumerate}
+Crucially, the source marginal of the donor is already known from the view. The second test supplies its total marginal. Neither requires guessing the joint distribution of those two donor quantities. Use the rounded quotas of the actual construction. Each list computes its subtotals and matches against the complementary subtotals on the other list. All additional information is forced on a match. These tests are weaker than full canonicity and adequate for the count below.
+
+\para{List sizes for fixed tags and displacement}
+Define $D_r=\KL(\mu\Vert\nu_h)$ and let $D_l$ be the divergence of $\lambda$ from $\nu_{9-k_i}\otimes\nu_d$ in A and from $\nu_d$ in B. For an assignment $o$ of directions let $L_o,R_o$ be the following bounds, using binary logarithms.
+\begin{align}
+ \log L_o&=\log N+I_*+\sum n'(h-D_r+\ind{o=\text{left}} E_l),\label{eq:left}\\
+ \log R_o&=(B-T+u-\ell)\log N+\sum n'(-h-D_l+\ind{o=\text{right}} E_r).
+ \label{eq:right}
+\end{align}
+The indicators inside the sums refer to the direction on that group. The hidden strings have at most $2^{n'(h-D_r)}$ choices. The raw views omit $n'h$ bits and imposing the visible type costs a fraction at most $2^{-n'D_l}$. The right bound includes the future offset and the factor $N^{-\ell}$ targeted by the prefix selection. Thus multiplying $R_o$ by $N^{\ell-u}$ gives a bound for replicated views \emph{before} the offset and prefix. The left bound includes an unrestricted first address. Thus in Table~\ref{tab:potential} the rate for $R_o$ belongs in the column \emph{after} the prefix, once we sum over tags and live displacements. No further prefix discount can be taken from it.
+
+\subsection{Balancing the directions}
+Set
+\[
+       c_*=2-v-T-2\cdot10^{-9},\qquad G_\alpha(o)=L_o^\alpha R_o^{1-\alpha}.
+\]
+There are two uses of an assignment. To certify that the costs can be balanced we try five prescribed assignments. To generate the lists we will then choose a direction for each individual group. The certificate fixes an assignment on each of the five intervals with successive endpoints
+$.30,.40,.4370,.50,.60,1$. It is a word of length $38$, listing both parts in order, classes in mask order, and $d=0,\ldots,k_i$ within a class. A one means left. Apply the same word in every block. The words are given in \code{check_moments.py}. A profile is \emph{regular} if $G_\alpha(o)\le N^{c_*}$ at both ends of each interval for its assigned word. Test both assignments at a common endpoint. Otherwise it is \emph{exceptional}.
+
+\begin{lemma}\label{lem:balance}
+On regular profiles the left entries have aggregate rate at most $2-D$ and replicated views have aggregate rate at most $2-u+\ell-D$. On exceptional profiles it suffices to omit the index and both histogram tests, retaining the view conditions and the profile keys.
+\end{lemma}
+\begin{proof}
+We prove the regular assertion here. The exceptional assertion is proved in Section~\ref{sec:tail}. Affinity of $\log G_\alpha$ in $\alpha$ for each assignment gives $\min_o G_\alpha(o)\le N^{c_*}$ throughout $[.30,1]$. Start with all groups with $h>0$ guessing left, the remainder right, the certified assignment at $.30$. If already $L_o\le R_o$, then $L_o\le G_{.30}(o)$ and there is no right replication. We use the separate unreplicated view count in Section~\ref{sec:estimates}.
+
+Otherwise consider one group. Its two contributions to $\log G_\alpha$ from guessing are $n'\alpha E_l$ and $n'(1-\alpha)E_r$. These are equal at $E_r/(E_r+E_l)$, unless both costs vanish, in which case no switch is needed. Switch from left to right in increasing order of these values. Each switch changes one group in \emph{one block}, even when several groups have the same class and switch value. At the switch value both adjacent assignments minimize the product, since each group takes the cheaper of the two factors there. Break ties in any fixed order. Before a switch with $L_o>R_o$, we have $R_o\le G_\alpha(o)$. At a switch below $.30$ take $\alpha=.30$ since these switches only decrease $G_{.30}$. At later switches take the actual switch value. Stop when $L_o\le R_o$ first holds. Only $O(\log N_0)$ sites were affected by the last switch, so $R_o$ has grown by at most a fixed factor $N_0^{O(1)}$ from its preceding value. This bound is independent of the number of blocks. If the list stays left-heavy to the end use the minimum at one. This bounds both charges whenever the right side replicates.
+
+Sum over tags and live displacements using Lemma~\ref{lem:flag} with unit weights per tag. This adds at most $v+T-D$ in rate. Thus $c_*+v+T-D<2-D$. Remove $u-\ell$ from the second charge for the view bound. The number of profiles costs arbitrarily little. All size comparisons can use rational upper approximations to the entropy costs and lower approximations to the divergences, with zero costs kept exact. Use the same approximations for switching and endpoint tests. Their arbitrarily small effect on the exceptional thresholds is covered by the strict margins in Section~\ref{sec:finish}.
+\end{proof}
